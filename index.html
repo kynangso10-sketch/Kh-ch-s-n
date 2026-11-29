@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grand Horizon Hotel - Quầy Lễ Tân & Đặt Phòng</title>
+  <title>Nông Nghiệp Thông Minh - Điều Khiển Bơm Tưới IoT</title>
   <!-- Tải Tailwind CSS và Font Inter -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,47 +12,47 @@
       font-family: 'Inter', sans-serif;
       background-color: #16181c;
     }
-    /* Hiệu ứng phát sáng nhẹ cho điểm nhấn vàng đồng */
-    .gold-glow {
-      box-shadow: 0 4px 20px rgba(212, 175, 55, 0.25);
+    /* Hiệu ứng phát sáng nhẹ cho điểm nhấn xanh lá công nghệ */
+    .emerald-glow {
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.25);
     }
-    .gold-glow:hover {
-      box-shadow: 0 6px 25px rgba(212, 175, 55, 0.4);
+    .emerald-glow:hover {
+      box-shadow: 0 6px 25px rgba(16, 185, 129, 0.4);
     }
   </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 text-gray-100 bg-gradient-to-br from-[#16181c] via-[#1e2127] to-[#121417]">
 
-  <!-- Thẻ giao diện chính của Quầy Lễ Tân -->
+  <!-- Thẻ giao diện chính của Hệ thống Nông nghiệp Thông minh -->
   <main class="w-full max-w-md bg-[#23262e] border border-[#343844] rounded-2xl p-6 sm:p-8 shadow-2xl transition-all">
     
-    <!-- Header thương hiệu khách sạn -->
+    <!-- Header thương hiệu Nông nghiệp Thông minh -->
     <div class="text-center mb-7">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#2e323d] border border-[#d4af37]/40 text-[#d4af37] text-xs font-semibold tracking-widest uppercase mb-3">
-        <span>★</span> Grand Horizon Hotel <span>★</span>
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#2e323d] border border-emerald-500/40 text-emerald-400 text-xs font-semibold tracking-widest uppercase mb-3">
+        <span>🌱</span> Smart Agri IoT <span>🌿</span>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Quầy Lễ Tân</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Nông Nghiệp Thông Minh</h1>
       <p class="text-sm text-gray-400 mt-2 leading-relaxed">
-        Hệ thống thông báo đặt phòng tự động qua loa ESP32
+        Hệ thống điều khiển máy bơm tưới tiêu từ xa qua ESP32
       </p>
     </div>
 
-    <!-- Khu vực chọn hạng phòng -->
+    <!-- Khu vực chọn khu vực canh tác -->
     <div class="mb-6">
-      <label for="roomType" class="block text-sm font-medium text-gray-300 mb-2">
-        Chọn hạng phòng khách vừa đặt:
+      <label for="zoneSelect" class="block text-sm font-medium text-gray-300 mb-2">
+        Chọn khu vực tưới tiêu:
       </label>
       <div class="relative">
         <select 
-          id="roomType" 
-          class="w-full appearance-none bg-[#181a20] border border-[#3d4250] focus:border-[#d4af37] text-white text-sm sm:text-base rounded-xl px-4 py-3.5 pr-10 outline-none transition-colors cursor-pointer"
+          id="zoneSelect" 
+          class="w-full appearance-none bg-[#181a20] border border-[#3d4250] focus:border-emerald-500 text-white text-sm sm:text-base rounded-xl px-4 py-3.5 pr-10 outline-none transition-colors cursor-pointer"
         >
-          <option value="Standard">🛏️ Phòng Standard (Tiêu chuẩn)</option>
-          <option value="Deluxe">✨ Phòng Deluxe (Cao cấp)</option>
-          <option value="VIP Suite">👑 Phòng VIP Suite (Thượng hạng)</option>
+          <option value="Nhà kính A1">🏡 Nhà kính A1 (Cảm biến độ ẩm)</option>
+          <option value="Vườn rau thủy canh">🥬 Vườn rau thủy canh</option>
+          <option value="Khu vực cây ăn trái">🌳 Khu vực cây ăn trái</option>
         </select>
         <!-- Icon mũi tên tùy chỉnh -->
-        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-[#d4af37]">
+        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-emerald-400">
           <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20">
             <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/>
           </svg>
@@ -60,24 +60,24 @@
       </div>
     </div>
 
-    <!-- Khu vực các nút điều khiển -->
+    <!-- Khu vực 2 nút điều khiển Bật Bơm / Tắt Bơm -->
     <div class="space-y-3.5">
-      <!-- Nút Có Khách (Gửi giá trị true) -->
+      <!-- Nút Bật Bơm (Gửi giá trị true) -->
       <button 
-        id="btnRing"
-        onclick="guiTinHieuLoa(true)" 
-        class="w-full py-4 px-5 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#e5c158] hover:from-[#e0bc46] hover:to-[#f0cd67] active:scale-[0.98] text-[#16181c] font-bold text-base sm:text-lg flex items-center justify-center gap-2.5 transition-all cursor-pointer gold-glow"
+        id="btnPumpOn"
+        onclick="dieuKhienBom(true)" 
+        class="w-full py-4 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.98] text-[#111827] font-bold text-base sm:text-lg flex items-center justify-center gap-2.5 transition-all cursor-pointer emerald-glow"
       >
-        <span>🔔 Có Khách</span>
+        <span>💧 Bật Bơm</span>
       </button>
 
-      <!-- Nút Không Có Khách (Gửi giá trị false) -->
+      <!-- Nút Tắt Bơm (Gửi giá trị false) -->
       <button 
-        id="btnStop"
-        onclick="guiTinHieuLoa(false)" 
+        id="btnPumpOff"
+        onclick="dieuKhienBom(false)" 
         class="w-full py-3.5 px-5 rounded-xl bg-[#2e323d] hover:bg-[#383d4a] active:scale-[0.98] border border-[#434857] text-gray-200 font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
       >
-        <span>🔕 Không Có Khách</span>
+        <span>🛑 Tắt Bơm</span>
       </button>
     </div>
 
@@ -89,7 +89,7 @@
       </div>
       <div class="flex items-center gap-2.5">
         <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-gray-500 shrink-0"></span>
-        <p id="statusText" class="text-sm text-gray-300 font-medium">Sẵn sàng nhận yêu cầu đặt phòng</p>
+        <p id="statusText" class="text-sm text-gray-300 font-medium">Sẵn sàng điều khiển hệ thống bơm</p>
       </div>
     </div>
 
@@ -120,9 +120,9 @@
       statusDot.className = "w-2.5 h-2.5 rounded-full shrink-0";
 
       if (state === "loading") {
-        statusBox.classList.add("border-[#d4af37]/50");
-        statusDot.classList.add("bg-[#d4af37]", "animate-ping");
-        statusText.className = "text-sm text-[#e5c158] font-medium";
+        statusBox.classList.add("border-emerald-500/50");
+        statusDot.classList.add("bg-emerald-400", "animate-ping");
+        statusText.className = "text-sm text-emerald-300 font-medium";
       } else if (state === "success-on") {
         statusBox.classList.add("border-emerald-500/40");
         statusDot.classList.add("bg-emerald-400", "shadow-[0_0_8px_#34d399]");
@@ -139,18 +139,18 @@
     }
 
     /**
-     * Gửi dữ liệu (true hoặc false) lên Firebase bằng fetch() và phương thức PUT
-     * @param {boolean} giaTri - true để báo có khách (bật loa), false để báo không có khách (tắt loa)
+     * Gửi tín hiệu điều khiển bơm (true hoặc false) lên Firebase bằng fetch() và PUT
+     * @param {boolean} trangThaiBom - true để Bật Bơm, false để Tắt Bơm
      */
-    async function guiTinHieuLoa(giaTri) {
-      const roomType = document.getElementById("roomType").value;
-      const btnRing = document.getElementById("btnRing");
-      const btnStop = document.getElementById("btnStop");
+    async function dieuKhienBom(trangThaiBom) {
+      const zoneName = document.getElementById("zoneSelect").value;
+      const btnPumpOn = document.getElementById("btnPumpOn");
+      const btnPumpOff = document.getElementById("btnPumpOff");
 
       // Vô hiệu hóa tạm thời nút bấm khi đang gửi
-      btnRing.disabled = true;
-      btnStop.disabled = true;
-      capNhatTrangThai("loading", "Đang gửi tín hiệu tới Firebase...");
+      btnPumpOn.disabled = true;
+      btnPumpOff.disabled = true;
+      capNhatTrangThai("loading", "Đang gửi lệnh điều khiển bơm tới Firebase...");
 
       try {
         const response = await fetch(FIREBASE_URL, {
@@ -158,7 +158,7 @@
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(giaTri)
+          body: JSON.stringify(trangThaiBom)
         });
 
         if (!response.ok) {
@@ -168,29 +168,29 @@
         const data = await response.json();
 
         if (data === true) {
-          capNhatTrangThai("success-on", `Có khách (${roomType}) — Loa: BẬT (true)`);
+          capNhatTrangThai("success-on", `Đã kích hoạt (${zoneName}) — Bơm: BẬT (true)`);
         } else {
-          capNhatTrangThai("success-off", "Không có khách — Loa: TẮT (false)");
+          capNhatTrangThai("success-off", `Đã ngắt tưới (${zoneName}) — Bơm: TẮT (false)`);
         }
       } catch (error) {
         console.error("Lỗi kết nối Firebase:", error);
         capNhatTrangThai("error", "Lỗi gửi dữ liệu! Kiểm tra mạng hoặc quyền Firebase.");
       } finally {
-        btnRing.disabled = false;
-        btnStop.disabled = false;
+        btnPumpOn.disabled = false;
+        btnPumpOff.disabled = false;
       }
     }
 
-    // Tự động kiểm tra trạng thái hiện tại trên Firebase khi mở trang
+    // Tự động kiểm tra trạng thái bơm hiện tại trên Firebase khi mở trang
     window.addEventListener("DOMContentLoaded", async () => {
       try {
         const res = await fetch(FIREBASE_URL);
         if (res.ok) {
           const currentVal = await res.json();
           if (currentVal === true) {
-            capNhatTrangThai("success-on", "Trạng thái hiện tại: Có khách — Loa BẬT (true)");
+            capNhatTrangThai("success-on", "Trạng thái hiện tại: Bơm: BẬT (true)");
           } else if (currentVal === false) {
-            capNhatTrangThai("success-off", "Trạng thái hiện tại: Không có khách — Loa TẮT (false)");
+            capNhatTrangThai("success-off", "Trạng thái hiện tại: Bơm: TẮT (false)");
           }
         }
       } catch (e) {
