@@ -3,91 +3,193 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản Lý Nhà Hàng - Trạng Thái Bàn</title>
+  <title>Hệ Thống Cảnh Báo Cháy - Thời Gian Thực</title>
   <!-- Tailwind CSS để tạo giao diện hiện đại, đáp ứng tốt trên mọi thiết bị -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Inter hỗ trợ tiếng Việt đẹp mắt -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     body {
       font-family: 'Inter', sans-serif;
       transition: background-color 0.4s ease;
     }
 
+    /* Hiệu ứng chấm trạng thái online */
     @keyframes pulse-dot {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.6; transform: scale(1.15); }
+      50% { opacity: 0.55; transform: scale(1.2); }
+    }
+    .dot-pulse {
+      animation: pulse-dot 1.8s infinite ease-in-out;
     }
 
-    .dot-pulse {
-      animation: pulse-dot 2s infinite ease-in-out;
+    /* Hiệu ứng nền đỏ nhấp nháy khẩn cấp khi BÁO CHÁY */
+    @keyframes alarm-bg {
+      0%, 100% { background-color: #fef2f2; }
+      50% { background-color: #fee2e2; }
+    }
+    .alarm-active-bg {
+      animation: alarm-bg 1s infinite ease-in-out;
+    }
+
+    /* Hiệu ứng rung/nhấp nháy viền hộp trạng thái khi BÁO CHÁY */
+    @keyframes alarm-box {
+      0%, 100% {
+        border-color: #ef4444;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+      }
+      50% {
+        border-color: #b91c1c;
+        box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
+      }
+    }
+    .alarm-box-pulse {
+      animation: alarm-box 1.2s infinite ease-in-out;
+    }
+
+    /* Hiệu ứng rung nhẹ cho biểu tượng lửa/chuông */
+    @keyframes siren-shake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-10deg) scale(1.08); }
+      40% { transform: rotate(10deg) scale(1.08); }
+      60% { transform: rotate(-6deg) scale(1.04); }
+      80% { transform: rotate(6deg) scale(1.04); }
+    }
+    .icon-shake {
+      display: inline-block;
+      animation: siren-shake 0.8s infinite ease-in-out;
     }
   </style>
 </head>
 <body id="pageBody" class="min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6">
 
-  <!-- Thẻ Card chính ở giữa màn hình -->
-  <main class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 p-6 sm:p-8 text-center transition-all">
+  <!-- Khung giao diện chính -->
+  <main class="w-full max-w-lg bg-white rounded-3xl shadow-2xl shadow-slate-300/60 border border-slate-100 p-5 sm:p-8 transition-all">
 
-    <!-- Tiêu đề và phụ đề -->
-    <header class="mb-6">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
-        Quản Lý Nhà Hàng
+    <!-- Tiêu đề hệ thống -->
+    <header class="text-center mb-5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold uppercase tracking-wider mb-3">
+        <span>Giám sát ESP32 • Firebase RTDB</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+        Hệ Thống Cảnh Báo Cháy
       </h1>
-      <p class="text-sm text-slate-500 mt-1.5">
-        Theo dõi trạng thái bàn theo thời gian thực (Firebase)
+      <p class="text-sm text-slate-500 mt-1">
+        Theo dõi cảm biến khói / lửa theo thời gian thực
       </p>
     </header>
 
-    <!-- Hộp trạng thái lớn ở giữa -->
+    <!-- Hộp hiển thị trạng thái chính -->
     <section
       id="statusBox"
-      class="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-8 mb-6 transition-all duration-300"
+      class="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-7 mb-5 text-center transition-all duration-300"
     >
-      <div id="statusIcon" class="text-6xl mb-3 select-none" aria-hidden="true">⏳</div>
-      <div id="statusText" class="text-2xl font-extrabold text-slate-700 tracking-wide">
-        Đang tải dữ liệu...
+      <div id="statusIcon" class="text-6xl sm:text-7xl mb-3 select-none" aria-hidden="true">⏳</div>
+      <div id="statusText" class="text-2xl sm:text-3xl font-black text-slate-700 tracking-wide">
+        ĐANG KẾT NỐI...
       </div>
-      <div id="rawValue" class="mt-2.5 text-xs sm:text-sm font-medium text-slate-500 break-words">
+      <div id="statusSubText" class="text-sm font-medium text-slate-500 mt-1.5">
+        Vui lòng chờ hệ thống đồng bộ dữ liệu từ cảm biến
+      </div>
+      <div id="rawValue" class="inline-block mt-3 px-3 py-1 rounded-full bg-white/80 border border-slate-200 text-xs font-semibold text-slate-600">
         Giá trị Firebase: --
       </div>
     </section>
 
-    <!-- Thanh thông báo mô phỏng (ẩn mặc định, chỉ hiện khi người dùng test bị chặn quyền ghi Firebase) -->
+    <!-- Hướng dẫn xử lý khẩn cấp (Chỉ hiện khi phát hiện cháy) -->
+    <section
+      id="emergencyGuide"
+      class="hidden mb-5 rounded-2xl bg-red-600 text-white p-4 sm:p-5 shadow-lg shadow-red-200"
+      role="alert"
+    >
+      <div class="flex items-center gap-2 font-extrabold text-sm sm:text-base uppercase tracking-wide mb-2.5">
+        <span aria-hidden="true">🚨</span>
+        <span>Hướng dẫn xử lý khẩn cấp</span>
+      </div>
+      <ul class="space-y-2 text-xs sm:text-sm font-medium text-red-50">
+        <li class="flex items-start gap-2">
+          <span class="font-bold text-white">1.</span>
+          <span><strong>Cúp cầu dao điện</strong> tổng ngay lập tức để tránh chập cháy lan rộng.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="font-bold text-white">2.</span>
+          <span><strong>Gọi ngay 114</strong> (Cảnh sát PCCC) và báo rõ địa chỉ, tình hình đám cháy.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="font-bold text-white">3.</span>
+          <span><strong>Sơ tán khẩn cấp</strong> theo lối thoát hiểm, cúi thấp người tránh khói độc.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Hộp thông báo mô phỏng / cảnh báo hệ thống -->
     <div
       id="noticeBox"
-      class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm px-4 py-2.5 text-left"
+      class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm px-4 py-2.5 leading-relaxed"
       role="status"
     ></div>
 
+    <!-- Nút Bật/Tắt Còi Báo Động (Web Audio API) -->
+    <div class="mb-5">
+      <button
+        id="sirenBtn"
+        type="button"
+        class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-sm transition cursor-pointer active:scale-[0.98]"
+      >
+        <span id="sirenIcon" class="text-lg">🔇</span>
+        <span id="sirenLabel">Còi báo động: ĐANG TẮT (Bấm để bật)</span>
+      </button>
+    </div>
+
     <!-- Thanh trạng thái kết nối & thời gian cập nhật -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 py-3.5 border-y border-slate-100 mb-6">
-      <div class="flex items-center gap-2 font-medium">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 py-3 border-y border-slate-100 mb-5">
+      <div class="flex items-center gap-2 font-semibold">
         <span id="connDot" class="inline-block w-2.5 h-2.5 rounded-full bg-slate-400"></span>
         <span id="connText">Đang kết nối...</span>
       </div>
-      <div id="lastUpdated" class="tabular-nums">
+      <div id="lastUpdated" class="tabular-nums font-medium">
         Cập nhật: --:--:--
       </div>
     </div>
 
-    <!-- Hai nút điều khiển -->
-    <div class="flex flex-col sm:flex-row gap-3">
+    <!-- Các nút điều khiển chính -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
       <button
         id="refreshBtn"
         type="button"
-        class="flex-1 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
       >
         Làm mới ngay
       </button>
       <button
         id="toggleBtn"
         type="button"
-        class="flex-1 px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        class="px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        Đổi trạng thái (Test)
+        Mô phỏng / Đổi trạng thái (Test)
       </button>
     </div>
+
+    <!-- Lịch sử cảnh báo gần nhất -->
+    <section class="bg-slate-50 rounded-2xl border border-slate-200/80 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wide">
+          Lịch sử trạng thái gần nhất
+        </h2>
+        <button
+          id="clearLogBtn"
+          type="button"
+          class="text-xs font-medium text-slate-400 hover:text-slate-600 transition cursor-pointer"
+        >
+          Xóa log
+        </button>
+      </div>
+      <ul id="historyList" class="space-y-2 max-h-40 overflow-y-auto pr-1 text-xs sm:text-sm">
+        <li class="text-slate-400 italic text-center py-2">
+          Chưa có sự kiện thay đổi trạng thái nào.
+        </li>
+      </ul>
+    </section>
 
   </main>
 
@@ -96,27 +198,137 @@
     const DB_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/tt.json";
     // Chu kỳ tự động lấy dữ liệu (2000ms = 2 giây)
     const REFRESH_INTERVAL_MS = 2000;
+    // Số lượng dòng lịch sử tối đa
+    const MAX_LOG_ITEMS = 12;
 
-    // Lưu trạng thái hiện tại (true: Có khách, false: Không có khách)
-    let currentStatus = null;
-    // Cờ đánh dấu chế độ mô phỏng cục bộ khi không thể ghi lên Firebase
-    let isSimulationMode = false;
+    // Biến trạng thái ứng dụng
+    let currentStatus = null;       // true: BÁO CHÁY, false: AN TOÀN, null: chưa xác định
+    let isSimulationMode = false;   // Chế độ mô phỏng cục bộ nếu Firebase chặn quyền ghi
+    let isSirenEnabled = false;     // Trạng thái người dùng đã cho phép phát âm thanh hay chưa
+    let historyLogs = [];           // Mảng lưu lịch sử thay đổi trạng thái
+
+    // Biến cho Web Audio API (Còi báo động)
+    let audioCtx = null;
+    let sirenOsc = null;
+    let sirenGain = null;
+    let sirenInterval = null;
+    let isSirenPlaying = false;
 
     // Tham chiếu các phần tử DOM
     const pageBody = document.getElementById("pageBody");
     const statusBox = document.getElementById("statusBox");
     const statusIcon = document.getElementById("statusIcon");
     const statusText = document.getElementById("statusText");
+    const statusSubText = document.getElementById("statusSubText");
     const rawValue = document.getElementById("rawValue");
+    const emergencyGuide = document.getElementById("emergencyGuide");
     const noticeBox = document.getElementById("noticeBox");
     const connDot = document.getElementById("connDot");
     const connText = document.getElementById("connText");
     const lastUpdated = document.getElementById("lastUpdated");
     const refreshBtn = document.getElementById("refreshBtn");
     const toggleBtn = document.getElementById("toggleBtn");
+    const sirenBtn = document.getElementById("sirenBtn");
+    const sirenIcon = document.getElementById("sirenIcon");
+    const sirenLabel = document.getElementById("sirenLabel");
+    const historyList = document.getElementById("historyList");
+    const clearLogBtn = document.getElementById("clearLogBtn");
 
     /**
-     * Hiển thị thông báo nhỏ ngay trên giao diện (thay thế cho alert)
+     * Khởi tạo AudioContext (chỉ gọi sau thao tác bấm nút của người dùng)
+     */
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    /**
+     * Bắt đầu phát tiếng còi hú báo cháy bằng Web Audio API
+     */
+    function startSirenSound() {
+      if (!isSirenEnabled || isSirenPlaying) return;
+      try {
+        ensureAudioContext();
+        sirenOsc = audioCtx.createOscillator();
+        sirenGain = audioCtx.createGain();
+
+        sirenOsc.type = "sawtooth";
+        sirenOsc.frequency.setValueAtTime(650, audioCtx.currentTime);
+        sirenGain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+
+        sirenOsc.connect(sirenGain);
+        sirenGain.connect(audioCtx.destination);
+        sirenOsc.start();
+        isSirenPlaying = true;
+
+        // Tạo hiệu ứng còi hú lên xuống liên tục (650Hz <-> 1250Hz)
+        let highTone = false;
+        sirenInterval = setInterval(() => {
+          if (!audioCtx || !sirenOsc) return;
+          highTone = !highTone;
+          const targetFreq = highTone ? 1250 : 650;
+          sirenOsc.frequency.linearRampToValueAtTime(targetFreq, audioCtx.currentTime + 0.35);
+        }, 400);
+      } catch (err) {
+        console.error("Không thể phát âm thanh:", err);
+      }
+    }
+
+    /**
+     * Dừng phát tiếng còi hú
+     */
+    function stopSirenSound() {
+      if (sirenInterval) {
+        clearInterval(sirenInterval);
+        sirenInterval = null;
+      }
+      if (sirenOsc) {
+        try {
+          sirenOsc.stop();
+          sirenOsc.disconnect();
+        } catch (_) {}
+        sirenOsc = null;
+      }
+      if (sirenGain) {
+        try {
+          sirenGain.disconnect();
+        } catch (_) {}
+        sirenGain = null;
+      }
+      isSirenPlaying = false;
+    }
+
+    /**
+     * Bật / tắt chế độ còi báo động âm thanh
+     */
+    function toggleSiren() {
+      isSirenEnabled = !isSirenEnabled;
+
+      if (isSirenEnabled) {
+        ensureAudioContext();
+        sirenBtn.className = "w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-2xl border-2 border-red-300 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm transition cursor-pointer active:scale-[0.98]";
+        sirenIcon.textContent = "🔊";
+        sirenLabel.textContent = "Còi báo động: ĐANG BẬT (Tự hú khi có cháy)";
+
+        // Nếu hiện tại đang báo cháy thì hú ngay lập tức
+        if (currentStatus === true) {
+          startSirenSound();
+        }
+      } else {
+        stopSirenSound();
+        sirenBtn.className = "w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-sm transition cursor-pointer active:scale-[0.98]";
+        sirenIcon.textContent = "🔇";
+        sirenLabel.textContent = "Còi báo động: ĐANG TẮT (Bấm để bật)";
+      }
+    }
+
+    /**
+     * Hiển thị thông báo phụ trên giao diện
      */
     function showNotice(message) {
       noticeBox.textContent = message;
@@ -124,7 +336,7 @@
     }
 
     /**
-     * Ẩn hộp thông báo nhỏ
+     * Ẩn thông báo phụ
      */
     function hideNotice() {
       noticeBox.classList.add("hidden");
@@ -132,55 +344,134 @@
     }
 
     /**
-     * Cập nhật giao diện theo giá trị nhận được từ Firebase hoặc từ chế độ mô phỏng
+     * Thêm một dòng vào lịch sử trạng thái khi có sự thay đổi
+     */
+    function addHistoryLog(isFire, simulated = false) {
+      const timeStr = new Date().toLocaleTimeString("vi-VN");
+      const sourceLabel = simulated ? "Mô phỏng" : "Firebase";
+
+      historyLogs.unshift({
+        time: timeStr,
+        isFire,
+        source: sourceLabel
+      });
+
+      if (historyLogs.length > MAX_LOG_ITEMS) {
+        historyLogs.pop();
+      }
+      renderHistory();
+    }
+
+    /**
+     * Vẽ lại danh sách lịch sử trạng thái
+     */
+    function renderHistory() {
+      if (historyLogs.length === 0) {
+        historyList.innerHTML = `<li class="text-slate-400 italic text-center py-2">Chưa có sự kiện thay đổi trạng thái nào.</li>`;
+        return;
+      }
+
+      historyList.innerHTML = historyLogs
+        .map((item) => {
+          const badgeClass = item.isFire
+            ? "bg-red-100 text-red-700 border-red-200"
+            : "bg-emerald-100 text-emerald-700 border-emerald-200";
+          const label = item.isFire ? "BÁO CHÁY" : "AN TOÀN";
+          const icon = item.isFire ? "🔥" : "🛡️";
+
+          return `
+            <li class="flex items-center justify-between gap-2 bg-white border border-slate-200/70 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span aria-hidden="true">${icon}</span>
+                <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${badgeClass}">${label}</span>
+                <span class="text-[11px] text-slate-400 truncate">(${item.source})</span>
+              </div>
+              <span class="text-xs font-semibold text-slate-600 tabular-nums shrink-0">${item.time}</span>
+            </li>
+          `;
+        })
+        .join("");
+    }
+
+    /**
+     * Cập nhật toàn bộ giao diện theo giá trị true/false nhận được
      */
     function updateUI(value, simulated = false) {
-      const isOccupied = value === true || value === "true";
-      const isEmpty = value === false || value === "false";
+      const isFire = value === true || value === "true";
+      const isSafe = value === false || value === "false";
       const now = new Date().toLocaleTimeString("vi-VN");
 
       lastUpdated.textContent = `Cập nhật: ${now}`;
 
+      // Cập nhật trạng thái kết nối
       if (simulated) {
         connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-amber-500";
-        connText.textContent = "Đang mô phỏng cục bộ";
+        connText.textContent = "Đang mô phỏng nội bộ";
       } else {
         connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 dot-pulse";
         connText.textContent = "Đã kết nối Firebase";
       }
 
-      if (isOccupied) {
+      if (isFire) {
+        // Ghi log nếu trạng thái thay đổi
+        if (currentStatus !== true) {
+          addHistoryLog(true, simulated);
+        }
         currentStatus = true;
-        pageBody.className = "min-h-screen flex items-center justify-center bg-red-50 p-4 sm:p-6";
-        statusBox.className = "rounded-2xl border-2 border-red-400 bg-red-100/80 px-5 py-8 mb-6 transition-all duration-300";
-        statusIcon.textContent = "🍽️";
-        statusText.className = "text-2xl font-extrabold text-red-700 tracking-wide";
-        statusText.textContent = "CÓ KHÁCH";
-        rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-red-800/80 break-words";
+
+        pageBody.className = "min-h-screen flex items-center justify-center p-4 sm:p-6 alarm-active-bg";
+        statusBox.className = "rounded-2xl border-2 border-red-500 bg-red-100 px-5 py-7 mb-5 text-center transition-all duration-300 alarm-box-pulse";
+        statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none icon-shake";
+        statusIcon.textContent = "🔥";
+        statusText.className = "text-2xl sm:text-3xl font-black text-red-700 tracking-wide";
+        statusText.textContent = "BÁO CHÁY! NGUY HIỂM";
+        statusSubText.className = "text-sm font-semibold text-red-600 mt-1.5";
+        statusSubText.textContent = "Phát hiện dấu hiệu cháy từ cảm biến ESP32";
+        rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-red-300 text-xs font-bold text-red-700";
         rawValue.textContent = `Giá trị Firebase: ${JSON.stringify(value)}`;
-      } else if (isEmpty) {
+
+        emergencyGuide.classList.remove("hidden");
+        startSirenSound();
+      } else if (isSafe) {
+        // Ghi log nếu trạng thái thay đổi
+        if (currentStatus !== false) {
+          addHistoryLog(false, simulated);
+        }
         currentStatus = false;
+
         pageBody.className = "min-h-screen flex items-center justify-center bg-emerald-50 p-4 sm:p-6";
-        statusBox.className = "rounded-2xl border-2 border-emerald-400 bg-emerald-100/80 px-5 py-8 mb-6 transition-all duration-300";
-        statusIcon.textContent = "✅";
-        statusText.className = "text-2xl font-extrabold text-emerald-700 tracking-wide";
-        statusText.textContent = "KHÔNG CÓ KHÁCH";
-        rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-emerald-800/80 break-words";
+        statusBox.className = "rounded-2xl border-2 border-emerald-400 bg-emerald-100/80 px-5 py-7 mb-5 text-center transition-all duration-300";
+        statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none";
+        statusIcon.textContent = "🛡️";
+        statusText.className = "text-2xl sm:text-3xl font-black text-emerald-700 tracking-wide";
+        statusText.textContent = "AN TOÀN / BÌNH THƯỜNG";
+        statusSubText.className = "text-sm font-medium text-emerald-700/80 mt-1.5";
+        statusSubText.textContent = "Không phát hiện khói hoặc nhiệt độ bất thường";
+        rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-emerald-300 text-xs font-bold text-emerald-700";
         rawValue.textContent = `Giá trị Firebase: ${JSON.stringify(value)}`;
+
+        emergencyGuide.classList.add("hidden");
+        stopSirenSound();
       } else {
         currentStatus = null;
+        stopSirenSound();
+        emergencyGuide.classList.add("hidden");
+
         pageBody.className = "min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6";
-        statusBox.className = "rounded-2xl border-2 border-amber-400 bg-amber-50 px-5 py-8 mb-6 transition-all duration-300";
+        statusBox.className = "rounded-2xl border-2 border-amber-400 bg-amber-50 px-5 py-7 mb-5 text-center transition-all duration-300";
+        statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none";
         statusIcon.textContent = "⚠️";
-        statusText.className = "text-xl font-bold text-amber-800";
+        statusText.className = "text-xl sm:text-2xl font-extrabold text-amber-800";
         statusText.textContent = "Dữ liệu không hợp lệ";
-        rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-amber-700 break-words";
+        statusSubText.className = "text-sm font-medium text-amber-700 mt-1.5";
+        statusSubText.textContent = "Firebase cần trả về giá trị true hoặc false";
+        rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-amber-300 text-xs font-semibold text-amber-700";
         rawValue.textContent = `Giá trị nhận được: ${JSON.stringify(value)}`;
       }
     }
 
     /**
-     * Hiển thị lỗi kết nối hoặc CORS
+     * Hiển thị lỗi kết nối Firebase / mạng
      */
     function showError(message) {
       const now = new Date().toLocaleTimeString("vi-VN");
@@ -188,20 +479,25 @@
       connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-red-500";
       connText.textContent = "Mất kết nối";
 
+      emergencyGuide.classList.add("hidden");
+      stopSirenSound();
+
       pageBody.className = "min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6";
-      statusBox.className = "rounded-2xl border-2 border-orange-400 bg-orange-50 px-5 py-8 mb-6 transition-all duration-300";
+      statusBox.className = "rounded-2xl border-2 border-orange-400 bg-orange-50 px-5 py-7 mb-5 text-center transition-all duration-300";
+      statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none";
       statusIcon.textContent = "❌";
-      statusText.className = "text-xl font-bold text-orange-800";
+      statusText.className = "text-xl sm:text-2xl font-extrabold text-orange-800";
       statusText.textContent = "Lỗi tải dữ liệu";
-      rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-orange-700 break-words";
-      rawValue.textContent = message;
+      statusSubText.className = "text-sm font-medium text-orange-700 mt-1.5";
+      statusSubText.textContent = message;
+      rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-orange-200 text-xs font-semibold text-orange-700";
+      rawValue.textContent = "Kiểm tra lại kết nối mạng hoặc Firebase Rules";
     }
 
     /**
-     * Lấy trạng thái từ Firebase Realtime Database bằng phương thức fetch()
+     * Lấy trạng thái từ Firebase Realtime Database bằng fetch()
      */
     async function fetchStatus(isManual = false) {
-      // Nếu đang ở chế độ mô phỏng và không phải người dùng tự bấm "Làm mới ngay" thì giữ nguyên trạng thái mô phỏng
       if (isSimulationMode && !isManual) {
         return;
       }
@@ -219,13 +515,13 @@
         updateUI(data, false);
       } catch (error) {
         console.error("Lỗi fetch:", error);
-        showError(error.message || "Lỗi kết nối mạng hoặc CORS. Vui lòng kiểm tra Firebase Rules.");
+        showError(error.message || "Không thể kết nối đến Firebase.");
       }
     }
 
     /**
-     * Gửi yêu cầu PUT để đổi trạng thái true/false trên Firebase.
-     * Nếu bị chặn quyền ghi hoặc lỗi mạng, tự động mô phỏng đổi trạng thái trực tiếp trên giao diện.
+     * Gửi lệnh PUT lên Firebase để đổi trạng thái true/false.
+     * Nếu Firebase từ chối quyền ghi, tự động chuyển sang chế độ mô phỏng nội bộ.
      */
     async function toggleStatus() {
       const nextValue = currentStatus === true ? false : true;
@@ -239,7 +535,7 @@
         });
 
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status} - Bị từ chối quyền ghi`);
+          throw new Error(`HTTP ${response.status} - Chưa mở quyền ghi (.write: true)`);
         }
 
         const updatedData = await response.json();
@@ -247,20 +543,25 @@
         hideNotice();
         updateUI(updatedData, false);
       } catch (error) {
-        console.warn("Không thể ghi lên Firebase, chuyển sang chế độ mô phỏng:", error);
+        console.warn("Chuyển sang chế độ mô phỏng nội bộ:", error);
         isSimulationMode = true;
         updateUI(nextValue, true);
-        showNotice(`Không thể ghi trực tiếp lên Firebase (${error.message}). Đang mô phỏng đổi trạng thái trên giao diện. Bấm "Làm mới ngay" để đồng bộ lại từ Firebase.`);
+        showNotice(`Không thể ghi lên Firebase (${error.message}). Đang mô phỏng đổi trạng thái trực tiếp trên giao diện. Bấm "Làm mới ngay" để đồng bộ lại từ Firebase.`);
       } finally {
         toggleBtn.disabled = false;
       }
     }
 
-    // Gắn sự kiện click cho các nút bấm
+    // Gắn sự kiện cho các nút bấm
+    sirenBtn.addEventListener("click", toggleSiren);
     refreshBtn.addEventListener("click", () => fetchStatus(true));
     toggleBtn.addEventListener("click", toggleStatus);
+    clearLogBtn.addEventListener("click", () => {
+      historyLogs = [];
+      renderHistory();
+    });
 
-    // Chạy ngay khi tải trang và tự động cập nhật mỗi 2 giây
+    // Khởi chạy lần đầu và tự động lấy dữ liệu mỗi 2 giây
     window.addEventListener("DOMContentLoaded", () => {
       fetchStatus(false);
       setInterval(() => fetchStatus(false), REFRESH_INTERVAL_MS);
