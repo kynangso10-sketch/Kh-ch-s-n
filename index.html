@@ -1,345 +1,270 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Điều Khiển Servo ESP32 - Firebase</title>
-    <!-- Tải Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tải font chữ Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Nhà Hàng - Trạng Thái Bàn</title>
+  <!-- Tailwind CSS để tạo giao diện hiện đại, đáp ứng tốt trên mọi thiết bị -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter hỗ trợ tiếng Việt đẹp mắt -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.4s ease;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.15); }
+    }
+
+    .dot-pulse {
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+  </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4 selection:bg-cyan-500 selection:text-white">
+<body id="pageBody" class="min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6">
 
-    <!-- Container chính -->
-    <div class="w-full max-w-md bg-slate-800/90 backdrop-blur-md border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden">
-        
-        <!-- Header -->
-        <div class="bg-gradient-to-r from-cyan-600 to-blue-600 p-6 text-center relative">
-            <div class="inline-flex items-center gap-2 bg-slate-900/30 px-3 py-1 rounded-full text-xs font-medium text-cyan-100 mb-2">
-                <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                <span id="connection-text">Đang kết nối Firebase...</span>
-            </div>
-            <h1 class="text-2xl font-bold tracking-tight text-white">Điều Khiển Servo ESP32</h1>
-            <p class="text-cyan-100 text-xs mt-1 opacity-90 truncate px-4" title="https://esp32-f72ff-default-rtdb.asia-southeast1.firebasedatabase.app/servo.json">
-                Firebase Realtime Database (HTTP PUT)
-            </p>
-        </div>
+  <!-- Thẻ Card chính ở giữa màn hình -->
+  <main class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 p-6 sm:p-8 text-center transition-all">
 
-        <!-- Khu vực hiển thị đồng hồ đo góc trực quan (SVG Gauge) -->
-        <div class="p-6 pb-2 flex flex-col items-center">
-            <div class="relative w-64 h-36 flex items-end justify-center">
-                <!-- SVG Đồng hồ bán nguyệt với hệ tọa độ chuẩn tâm (100, 100) -->
-                <svg viewBox="0 0 200 115" class="w-full h-full overflow-visible">
-                    <defs>
-                        <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="#38bdf8" />
-                            <stop offset="50%" stop-color="#3b82f6" />
-                            <stop offset="100%" stop-color="#6366f1" />
-                        </linearGradient>
-                    </defs>
+    <!-- Tiêu đề và phụ đề -->
+    <header class="mb-6">
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
+        Quản Lý Nhà Hàng
+      </h1>
+      <p class="text-sm text-slate-500 mt-1.5">
+        Theo dõi trạng thái bàn theo thời gian thực (Firebase)
+      </p>
+    </header>
 
-                    <!-- Vòng cung nền (Tâm 100, 100, bán kính r = 80) -->
-                    <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round" />
-                    
-                    <!-- Vòng cung tiến trình màu xanh (Chu vi bán nguyệt pi * 80 = 251.33) -->
-                    <path id="gauge-arc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#gaugeGradient)" stroke-width="14" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33" />
+    <!-- Hộp trạng thái lớn ở giữa -->
+    <section
+      id="statusBox"
+      class="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-8 mb-6 transition-all duration-300"
+    >
+      <div id="statusIcon" class="text-6xl mb-3 select-none" aria-hidden="true">⏳</div>
+      <div id="statusText" class="text-2xl font-extrabold text-slate-700 tracking-wide">
+        Đang tải dữ liệu...
+      </div>
+      <div id="rawValue" class="mt-2.5 text-xs sm:text-sm font-medium text-slate-500 break-words">
+        Giá trị Firebase: --
+      </div>
+    </section>
 
-                    <!-- Các vạch chia độ mốc (0, 30, 90, 180) quanh tâm (100, 100) -->
-                    <!-- Mốc 0 độ (Trái) -->
-                    <text x="6" y="104" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">0°</text>
-                    <!-- Mốc 30 độ (x = 100 - 80*cos(30°) = 30.7, y = 100 - 80*sin(30°) = 60) -->
-                    <circle cx="30.7" cy="60" r="2.5" fill="#94a3b8" />
-                    <text x="15" y="54" fill="#94a3b8" font-size="10" font-weight="500" text-anchor="middle">30°</text>
-                    <!-- Mốc 90 độ (Đỉnh) -->
-                    <circle cx="100" cy="20" r="2.5" fill="#94a3b8" />
-                    <text x="100" y="9" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">90°</text>
-                    <!-- Mốc 180 độ (Phải) -->
-                    <text x="194" y="104" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">180°</text>
+    <!-- Thanh thông báo mô phỏng (ẩn mặc định, chỉ hiện khi người dùng test bị chặn quyền ghi Firebase) -->
+    <div
+      id="noticeBox"
+      class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm px-4 py-2.5 text-left"
+      role="status"
+    ></div>
 
-                    <!-- Kim chỉ thị: Vẽ mặc định ở 0° (hướng sang trái từ tâm (100, 100) đến (30, 100)) -->
-                    <!-- Không dùng CSS transition để tránh lệch transform-origin; góc xoay được điều khiển bằng requestAnimationFrame -->
-                    <g id="needle-group" transform="rotate(0 100 100)">
-                        <polygon points="100,97 100,103 30,100" fill="#f8fafc" />
-                        <circle cx="100" cy="100" r="8" fill="#0f172a" stroke="#38bdf8" stroke-width="3" />
-                    </g>
-                    <!-- Chấm tâm cố định giúp khóa thị giác trục xoay tuyệt đối -->
-                    <circle cx="100" cy="100" r="2.5" fill="#38bdf8" />
-                </svg>
-            </div>
-
-            <!-- Thông số góc và giá trị hiện tại -->
-            <div class="text-center mt-2">
-                <div class="flex items-baseline justify-center gap-1">
-                    <span id="current-angle-display" class="text-4xl font-bold text-white">--</span>
-                    <span class="text-xl font-semibold text-cyan-400">°</span>
-                </div>
-                <p class="text-xs text-slate-400 mt-1">
-                    Giá trị trên Firebase: <span id="current-value-display" class="font-mono font-semibold text-cyan-300 bg-slate-700/70 px-2 py-0.5 rounded">Chưa rõ</span>
-                </p>
-            </div>
-        </div>
-
-        <!-- Khu vực 4 nút bấm điều khiển -->
-        <div class="p-6 pt-4">
-            <div class="grid grid-cols-2 gap-3.5">
-                <!-- Nút 180 độ -> Gửi giá trị 4 -->
-                <button onclick="sendServoCommand(4, 180)" id="btn-4"
-                    class="servo-btn group relative flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-700/60 hover:bg-cyan-600/20 border-2 border-slate-600/80 hover:border-cyan-400 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none">
-                    <span class="text-2xl font-bold text-white group-hover:text-cyan-300 transition-colors">180°</span>
-                    <span class="text-xs text-slate-400 group-hover:text-cyan-200 mt-1 font-medium">Gửi giá trị: 4</span>
-                </button>
-
-                <!-- Nút 90 độ -> Gửi giá trị 3 -->
-                <button onclick="sendServoCommand(3, 90)" id="btn-3"
-                    class="servo-btn group relative flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-700/60 hover:bg-cyan-600/20 border-2 border-slate-600/80 hover:border-cyan-400 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none">
-                    <span class="text-2xl font-bold text-white group-hover:text-cyan-300 transition-colors">90°</span>
-                    <span class="text-xs text-slate-400 group-hover:text-cyan-200 mt-1 font-medium">Gửi giá trị: 3</span>
-                </button>
-
-                <!-- Nút 30 độ -> Gửi giá trị 2 -->
-                <button onclick="sendServoCommand(2, 30)" id="btn-2"
-                    class="servo-btn group relative flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-700/60 hover:bg-cyan-600/20 border-2 border-slate-600/80 hover:border-cyan-400 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none">
-                    <span class="text-2xl font-bold text-white group-hover:text-cyan-300 transition-colors">30°</span>
-                    <span class="text-xs text-slate-400 group-hover:text-cyan-200 mt-1 font-medium">Gửi giá trị: 2</span>
-                </button>
-
-                <!-- Nút 0 độ -> Gửi giá trị 1 -->
-                <button onclick="sendServoCommand(1, 0)" id="btn-1"
-                    class="servo-btn group relative flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-700/60 hover:bg-cyan-600/20 border-2 border-slate-600/80 hover:border-cyan-400 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none">
-                    <span class="text-2xl font-bold text-white group-hover:text-cyan-300 transition-colors">0°</span>
-                    <span class="text-xs text-slate-400 group-hover:text-cyan-200 mt-1 font-medium">Gửi giá trị: 1</span>
-                </button>
-            </div>
-
-            <!-- Hộp thông báo trạng thái (Status Box) -->
-            <div id="status-box" class="mt-5 p-3.5 rounded-xl bg-slate-900/80 border border-slate-700 flex items-center gap-3 text-sm transition-all duration-300">
-                <div id="status-icon" class="flex-shrink-0 text-cyan-400">
-                    <!-- Icon mặc định -->
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <p id="status-message" class="text-slate-300 font-medium truncate">Sẵn sàng nhận lệnh điều khiển</p>
-                    <p id="status-time" class="text-xs text-slate-500 mt-0.5">Nhấn nút bất kỳ để gửi PUT request</p>
-                </div>
-            </div>
-        </div>
+    <!-- Thanh trạng thái kết nối & thời gian cập nhật -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 py-3.5 border-y border-slate-100 mb-6">
+      <div class="flex items-center gap-2 font-medium">
+        <span id="connDot" class="inline-block w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span id="connText">Đang kết nối...</span>
+      </div>
+      <div id="lastUpdated" class="tabular-nums">
+        Cập nhật: --:--:--
+      </div>
     </div>
 
-    <script>
-        // Đường dẫn Firebase Realtime Database endpoint
-        const FIREBASE_URL = "https://esp32-f72ff-default-rtdb.asia-southeast1.firebasedatabase.app/servo.json";
+    <!-- Hai nút điều khiển -->
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button
+        id="refreshBtn"
+        type="button"
+        class="flex-1 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        Làm mới ngay
+      </button>
+      <button
+        id="toggleBtn"
+        type="button"
+        class="flex-1 px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        Đổi trạng thái (Test)
+      </button>
+    </div>
 
-        // Bảng ánh xạ giữa giá trị (1,2,3,4) và góc quay tương ứng (0,30,90,180)
-        const VALUE_TO_ANGLE = {
-            1: 0,
-            2: 30,
-            3: 90,
-            4: 180
-        };
+  </main>
 
-        // Biến lưu trạng thái góc hiện tại và ID của requestAnimationFrame để nội suy mượt mà
-        let currentDisplayedAngle = 0;
-        let animationFrameId = null;
+  <script>
+    // Đường dẫn Firebase Realtime Database
+    const DB_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/tt.json";
+    // Chu kỳ tự động lấy dữ liệu (2000ms = 2 giây)
+    const REFRESH_INTERVAL_MS = 2000;
 
-        /**
-         * Hàm nội suy chuyển động kim đồng hồ và thanh cung tròn quanh tâm cố định (100, 100)
-         * Sử dụng requestAnimationFrame để cập nhật trực tiếp thuộc tính SVG transform
-         * @param {number} targetAngle - Góc mục tiêu cần xoay tới (0 đến 180)
-         */
-        function animateNeedleTo(targetAngle) {
-            if (animationFrameId) {
-                cancelAnimationFrame(animationFrameId);
-            }
+    // Lưu trạng thái hiện tại (true: Có khách, false: Không có khách)
+    let currentStatus = null;
+    // Cờ đánh dấu chế độ mô phỏng cục bộ khi không thể ghi lên Firebase
+    let isSimulationMode = false;
 
-            const startAngle = currentDisplayedAngle;
-            const deltaAngle = targetAngle - startAngle;
-            const duration = 550; // Thời gian chuyển động (ms)
-            const startTime = performance.now();
-            const totalArcLength = 251.33; // Chu vi bán nguyệt r = 80
+    // Tham chiếu các phần tử DOM
+    const pageBody = document.getElementById("pageBody");
+    const statusBox = document.getElementById("statusBox");
+    const statusIcon = document.getElementById("statusIcon");
+    const statusText = document.getElementById("statusText");
+    const rawValue = document.getElementById("rawValue");
+    const noticeBox = document.getElementById("noticeBox");
+    const connDot = document.getElementById("connDot");
+    const connText = document.getElementById("connText");
+    const lastUpdated = document.getElementById("lastUpdated");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const toggleBtn = document.getElementById("toggleBtn");
 
-            const needleGroup = document.getElementById('needle-group');
-            const gaugeArc = document.getElementById('gauge-arc');
+    /**
+     * Hiển thị thông báo nhỏ ngay trên giao diện (thay thế cho alert)
+     */
+    function showNotice(message) {
+      noticeBox.textContent = message;
+      noticeBox.classList.remove("hidden");
+    }
 
-            function step(currentTime) {
-                const elapsed = currentTime - startTime;
-                const progress = Math.min(elapsed / duration, 1);
+    /**
+     * Ẩn hộp thông báo nhỏ
+     */
+    function hideNotice() {
+      noticeBox.classList.add("hidden");
+      noticeBox.textContent = "";
+    }
 
-                // Hàm làm mượt easeOutCubic: 1 - (1 - t)^3
-                const easeProgress = 1 - Math.pow(1 - progress, 3);
-                currentDisplayedAngle = startAngle + deltaAngle * easeProgress;
+    /**
+     * Cập nhật giao diện theo giá trị nhận được từ Firebase hoặc từ chế độ mô phỏng
+     */
+    function updateUI(value, simulated = false) {
+      const isOccupied = value === true || value === "true";
+      const isEmpty = value === false || value === "false";
+      const now = new Date().toLocaleTimeString("vi-VN");
 
-                // Khóa chặt tâm xoay tại (100, 100) thông qua thuộc tính SVG transform
-                needleGroup.setAttribute('transform', `rotate(${currentDisplayedAngle.toFixed(2)} 100 100)`);
+      lastUpdated.textContent = `Cập nhật: ${now}`;
 
-                // Đồng bộ độ dài vòng cung tiến trình theo góc hiện tại
-                const offset = totalArcLength - (currentDisplayedAngle / 180) * totalArcLength;
-                gaugeArc.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      if (simulated) {
+        connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-amber-500";
+        connText.textContent = "Đang mô phỏng cục bộ";
+      } else {
+        connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 dot-pulse";
+        connText.textContent = "Đã kết nối Firebase";
+      }
 
-                if (progress < 1) {
-                    animationFrameId = requestAnimationFrame(step);
-                } else {
-                    currentDisplayedAngle = targetAngle;
-                    needleGroup.setAttribute('transform', `rotate(${targetAngle} 100 100)`);
-                    animationFrameId = null;
-                }
-            }
+      if (isOccupied) {
+        currentStatus = true;
+        pageBody.className = "min-h-screen flex items-center justify-center bg-red-50 p-4 sm:p-6";
+        statusBox.className = "rounded-2xl border-2 border-red-400 bg-red-100/80 px-5 py-8 mb-6 transition-all duration-300";
+        statusIcon.textContent = "🍽️";
+        statusText.className = "text-2xl font-extrabold text-red-700 tracking-wide";
+        statusText.textContent = "CÓ KHÁCH";
+        rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-red-800/80 break-words";
+        rawValue.textContent = `Giá trị Firebase: ${JSON.stringify(value)}`;
+      } else if (isEmpty) {
+        currentStatus = false;
+        pageBody.className = "min-h-screen flex items-center justify-center bg-emerald-50 p-4 sm:p-6";
+        statusBox.className = "rounded-2xl border-2 border-emerald-400 bg-emerald-100/80 px-5 py-8 mb-6 transition-all duration-300";
+        statusIcon.textContent = "✅";
+        statusText.className = "text-2xl font-extrabold text-emerald-700 tracking-wide";
+        statusText.textContent = "KHÔNG CÓ KHÁCH";
+        rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-emerald-800/80 break-words";
+        rawValue.textContent = `Giá trị Firebase: ${JSON.stringify(value)}`;
+      } else {
+        currentStatus = null;
+        pageBody.className = "min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6";
+        statusBox.className = "rounded-2xl border-2 border-amber-400 bg-amber-50 px-5 py-8 mb-6 transition-all duration-300";
+        statusIcon.textContent = "⚠️";
+        statusText.className = "text-xl font-bold text-amber-800";
+        statusText.textContent = "Dữ liệu không hợp lệ";
+        rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-amber-700 break-words";
+        rawValue.textContent = `Giá trị nhận được: ${JSON.stringify(value)}`;
+      }
+    }
 
-            animationFrameId = requestAnimationFrame(step);
+    /**
+     * Hiển thị lỗi kết nối hoặc CORS
+     */
+    function showError(message) {
+      const now = new Date().toLocaleTimeString("vi-VN");
+      lastUpdated.textContent = `Cập nhật: ${now}`;
+      connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-red-500";
+      connText.textContent = "Mất kết nối";
+
+      pageBody.className = "min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6";
+      statusBox.className = "rounded-2xl border-2 border-orange-400 bg-orange-50 px-5 py-8 mb-6 transition-all duration-300";
+      statusIcon.textContent = "❌";
+      statusText.className = "text-xl font-bold text-orange-800";
+      statusText.textContent = "Lỗi tải dữ liệu";
+      rawValue.className = "mt-2.5 text-xs sm:text-sm font-medium text-orange-700 break-words";
+      rawValue.textContent = message;
+    }
+
+    /**
+     * Lấy trạng thái từ Firebase Realtime Database bằng phương thức fetch()
+     */
+    async function fetchStatus(isManual = false) {
+      // Nếu đang ở chế độ mô phỏng và không phải người dùng tự bấm "Làm mới ngay" thì giữ nguyên trạng thái mô phỏng
+      if (isSimulationMode && !isManual) {
+        return;
+      }
+      if (isManual) {
+        isSimulationMode = false;
+        hideNotice();
+      }
+
+      try {
+        const response = await fetch(DB_URL, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: Không thể đọc dữ liệu từ Firebase.`);
+        }
+        const data = await response.json();
+        updateUI(data, false);
+      } catch (error) {
+        console.error("Lỗi fetch:", error);
+        showError(error.message || "Lỗi kết nối mạng hoặc CORS. Vui lòng kiểm tra Firebase Rules.");
+      }
+    }
+
+    /**
+     * Gửi yêu cầu PUT để đổi trạng thái true/false trên Firebase.
+     * Nếu bị chặn quyền ghi hoặc lỗi mạng, tự động mô phỏng đổi trạng thái trực tiếp trên giao diện.
+     */
+    async function toggleStatus() {
+      const nextValue = currentStatus === true ? false : true;
+      toggleBtn.disabled = true;
+
+      try {
+        const response = await fetch(DB_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextValue)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} - Bị từ chối quyền ghi`);
         }
 
-        /**
-         * Cập nhật giao diện đồng hồ đo góc SVG và làm nổi bật nút đang được chọn
-         * @param {number} value - Giá trị lệnh (1, 2, 3, 4)
-         * @param {number} angle - Góc quay tương ứng (0, 30, 90, 180)
-         */
-        function updateGaugeUI(value, angle) {
-            // 1. Cập nhật chữ hiển thị góc và giá trị
-            document.getElementById('current-angle-display').textContent = angle;
-            document.getElementById('current-value-display').textContent = value;
+        const updatedData = await response.json();
+        isSimulationMode = false;
+        hideNotice();
+        updateUI(updatedData, false);
+      } catch (error) {
+        console.warn("Không thể ghi lên Firebase, chuyển sang chế độ mô phỏng:", error);
+        isSimulationMode = true;
+        updateUI(nextValue, true);
+        showNotice(`Không thể ghi trực tiếp lên Firebase (${error.message}). Đang mô phỏng đổi trạng thái trên giao diện. Bấm "Làm mới ngay" để đồng bộ lại từ Firebase.`);
+      } finally {
+        toggleBtn.disabled = false;
+      }
+    }
 
-            // 2. Xoay kim mượt mà quanh tâm (100, 100) bằng requestAnimationFrame
-            animateNeedleTo(angle);
+    // Gắn sự kiện click cho các nút bấm
+    refreshBtn.addEventListener("click", () => fetchStatus(true));
+    toggleBtn.addEventListener("click", toggleStatus);
 
-            // 3. Highlight nút đang kích hoạt
-            document.querySelectorAll('.servo-btn').forEach(btn => {
-                btn.classList.remove('bg-cyan-600/30', 'border-cyan-400', 'shadow-lg', 'shadow-cyan-500/20');
-                btn.classList.add('bg-slate-700/60', 'border-slate-600/80');
-            });
-
-            const activeBtn = document.getElementById(`btn-${value}`);
-            if (activeBtn) {
-                activeBtn.classList.remove('bg-slate-700/60', 'border-slate-600/80');
-                activeBtn.classList.add('bg-cyan-600/30', 'border-cyan-400', 'shadow-lg', 'shadow-cyan-500/20');
-            }
-        }
-
-        /**
-         * Cập nhật hộp hiển thị trạng thái (Đang gửi / Thành công / Lỗi)
-         * @param {'loading'|'success'|'error'} type - Loại trạng thái
-         * @param {string} message - Nội dung thông báo chính
-         * @param {string} subtext - Nội dung phụ (thời gian hoặc chi tiết lỗi)
-         */
-        function setStatus(type, message, subtext) {
-            const box = document.getElementById('status-box');
-            const icon = document.getElementById('status-icon');
-            const msgEl = document.getElementById('status-message');
-            const timeEl = document.getElementById('status-time');
-
-            msgEl.textContent = message;
-            timeEl.textContent = subtext;
-
-            // Reset màu viền
-            box.classList.remove('border-slate-700', 'border-amber-500/50', 'border-emerald-500/50', 'border-rose-500/50');
-
-            if (type === 'loading') {
-                box.classList.add('border-amber-500/50');
-                icon.innerHTML = `<svg class="w-5 h-5 text-amber-400 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
-            } else if (type === 'success') {
-                box.classList.add('border-emerald-500/50');
-                icon.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
-            } else if (type === 'error') {
-                box.classList.add('border-rose-500/50');
-                icon.innerHTML = `<svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
-            }
-        }
-
-        /**
-         * Hàm gửi giá trị điều khiển lên Firebase bằng fetch() và phương thức PUT
-         * @param {number} value - Giá trị cần gửi (4, 3, 2 hoặc 1)
-         * @param {number} angle - Góc độ tương ứng (180, 90, 30 hoặc 0)
-         */
-        async function sendServoCommand(value, angle) {
-            const now = new Date().toLocaleTimeString('vi-VN');
-            setStatus('loading', `Đang gửi giá trị ${value} (${angle}°)...`, `Phương thức PUT lúc ${now}`);
-
-            try {
-                const response = await fetch(FIREBASE_URL, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(value)
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP Error ${response.status}: ${response.statusText}`);
-                }
-
-                const resultData = await response.json();
-                
-                // Cập nhật giao diện đồng hồ và thông báo thành công
-                updateGaugeUI(resultData, angle);
-                setStatus(
-                    'success',
-                    `Thành công! Góc ${angle}° (Giá trị: ${resultData})`,
-                    `Đã cập nhật Firebase lúc ${new Date().toLocaleTimeString('vi-VN')}`
-                );
-            } catch (error) {
-                console.error("Lỗi khi gửi dữ liệu PUT:", error);
-                setStatus(
-                    'error',
-                    'Lỗi gửi dữ liệu tới Firebase!',
-                    error.message || 'Kiểm tra kết nối mạng hoặc Rules của Database'
-                );
-            }
-        }
-
-        /**
-         * Tự động lấy dữ liệu hiện tại trên Firebase (GET) khi tải trang để đồng bộ trạng thái ban đầu
-         */
-        async function fetchInitialState() {
-            const dot = document.getElementById('connection-dot');
-            const connText = document.getElementById('connection-text');
-
-            try {
-                const response = await fetch(FIREBASE_URL, { method: 'GET' });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-                const currentValue = await response.json();
-
-                // Cập nhật badge kết nối thành công
-                dot.classList.remove('bg-amber-400', 'animate-pulse');
-                dot.classList.add('bg-emerald-400');
-                connText.textContent = 'Đã kết nối Firebase';
-
-                // Nếu giá trị trên database nằm trong bộ (1, 2, 3, 4) thì đồng bộ lên đồng hồ
-                if (currentValue !== null && VALUE_TO_ANGLE.hasOwnProperty(currentValue)) {
-                    const angle = VALUE_TO_ANGLE[currentValue];
-                    updateGaugeUI(currentValue, angle);
-                    setStatus(
-                        'success',
-                        `Đã đồng bộ: Góc ${angle}° (Giá trị: ${currentValue})`,
-                        'Dữ liệu hiện tại trên Firebase'
-                    );
-                } else if (currentValue !== null) {
-                    document.getElementById('current-value-display').textContent = currentValue;
-                    setStatus('success', `Giá trị hiện tại: ${currentValue}`, 'Chưa khớp với các mốc 1-4');
-                }
-            } catch (error) {
-                console.error("Lỗi đồng bộ ban đầu:", error);
-                dot.classList.remove('bg-amber-400', 'animate-pulse');
-                dot.classList.add('bg-rose-500');
-                connText.textContent = 'Lỗi kết nối Firebase';
-                setStatus('error', 'Không thể đọc trạng thái ban đầu', 'Vẫn có thể thử nhấn nút để gửi lệnh PUT');
-            }
-        }
-
-        // Chạy đồng bộ ngay khi trang web tải xong
-        window.addEventListener('DOMContentLoaded', fetchInitialState);
-    </script>
+    // Chạy ngay khi tải trang và tự động cập nhật mỗi 2 giây
+    window.addEventListener("DOMContentLoaded", () => {
+      fetchStatus(false);
+      setInterval(() => fetchStatus(false), REFRESH_INTERVAL_MS);
+    });
+  </script>
 </body>
 </html>
