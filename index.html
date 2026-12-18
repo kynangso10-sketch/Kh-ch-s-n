@@ -3,600 +3,356 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>El Dorado — Playable Web RPG + Mod Menu</title>
+  <title>El Dorado — Lập nhóm / Draw / Item (Interactive + Mod)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: #09111e;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      overflow: hidden;
-      color: #fff;
+      background: #060e18;
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; overflow: hidden; color: #fff;
     }
 
+    /* Khung game 16:9 với nền rừng phát sáng xanh ngọc giống ảnh */
     .stage {
       position: relative;
       width: min(100vw, 1280px);
       aspect-ratio: 16 / 9;
-      background: linear-gradient(180deg, #1b7ae8 0%, #58b4f7 48%, #a6e3ff 72%, #c9f0ff 100%);
+      background:
+        radial-gradient(circle at 50% 10%, rgba(110, 231, 255, 0.55) 0%, rgba(28, 126, 178, 0.2) 38%, transparent 70%),
+        linear-gradient(180deg, #0c3b5e 0%, #104e68 35%, #0c3b3d 68%, #071f24 100%);
       overflow: hidden;
-      border: 2px solid rgba(255,255,255,0.22);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+      border: 2px solid rgba(255,255,255,0.2);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75);
     }
 
-    .cloud { position: absolute; background: rgba(255,255,255,0.88); border-radius: 999px; }
-    .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
-    .c1 { width: 170px; height: 42px; top: 18%; left: 10%; }
-    .c1::before { width: 70px; height: 70px; top: -32px; left: 26px; }
-    .c1::after { width: 52px; height: 52px; top: -22px; right: 24px; }
-    .c2 { width: 220px; height: 48px; top: 34%; left: 52%; }
-    .c2::before { width: 90px; height: 90px; top: -44px; left: 36px; }
-    .c2::after { width: 64px; height: 64px; top: -28px; right: 30px; }
-
-    .mountains {
-      position: absolute; inset: 30% 0 20% 0;
-      background-color: #3f7ec9;
-      clip-path: polygon(0 100%, 12% 38%, 27% 72%, 41% 45%, 56% 78%, 73% 48%, 86% 22%, 100% 60%, 100% 100%);
-      opacity: 0.72;
+    /* Header dùng chung */
+    .topbar {
+      position: relative; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px;
     }
-
-    .floating-island { position: absolute; display: flex; flex-direction: column; align-items: center; animation: floatY 4.5s ease-in-out infinite; }
-    @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-    .island-left { left: 24%; top: 10%; }
-    .island-right { right: 19%; top: 14%; animation-delay: 1.4s; }
-    .castle-shape { width: 110px; height: 70px; background: linear-gradient(180deg, #3c5d7c, #1f354a); clip-path: polygon(10% 100%, 10% 50%, 24% 50%, 24% 25%, 36% 10%, 48% 25%, 48% 45%, 64% 45%, 64% 20%, 76% 4%, 86% 22%, 86% 52%, 94% 52%, 94% 100%); }
-    .pyramid-shape { width: 110px; height: 72px; background: linear-gradient(135deg, #c9d96f 0%, #5c9159 100%); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
-    .rock-base { width: 150px; height: 42px; background: linear-gradient(180deg, #6b7265 0%, #3d454c 100%); clip-path: polygon(0 0, 100% 0, 82% 72%, 55% 100%, 24% 78%); }
-
-    .grass-cliff {
-      position: absolute; left: -4%; right: 14%; bottom: -8%; height: 44%;
-      background: linear-gradient(180deg, #d7e36b 0%, #99be42 28%, #476c34 78%, #1f331c 100%);
-      clip-path: polygon(0 18%, 74% 14%, 86% 26%, 98% 58%, 100% 100%, 0 100%);
+    .back-title { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.6); cursor: pointer; }
+    .back-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.85);
+      background: rgba(0,0,0,0.35);
+      display: grid; place-items: center; font-size: 18px;
     }
-
-    /* Top bar */
-    .top-bar { position: absolute; top: 10px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 20; }
-    .profile-card {
-      display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 6px;
-      border-radius: 999px; border: 2px solid #d9b86c;
-      background: linear-gradient(180deg, rgba(44,78,122,0.92), rgba(22,42,74,0.95));
-      min-width: 285px; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-    }
-    .avatar { width: 54px; height: 54px; border-radius: 10px; border: 2px solid #f0cc75; background: linear-gradient(135deg, #2b4c5e, #6ec4b8); display: grid; place-items: center; font-size: 28px; }
-    .lvl-badge { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #b8d3f2; background: #2b486b; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-    .p-info { flex: 1; }
-    .p-info .sub { font-size: 11px; color: #dbe9ff; }
-    .p-info .name { font-size: 14px; font-weight: 700; color: #ffe89e; margin-bottom: 4px; }
-    .xp-bar { height: 7px; border-radius: 999px; background: #0f1c2e; border: 1px solid #9db4d1; overflow: hidden; }
-    .xp-fill { height: 100%; width: 72%; background: linear-gradient(90deg, #56c2ff, #ffd56b); transition: width 0.25s; }
-
-    .resources { display: flex; align-items: center; gap: 10px; }
+    .resources { display: flex; align-items: center; gap: 8px; }
     .res-pill {
       display: flex; align-items: center; gap: 8px;
-      background: linear-gradient(180deg, rgba(16,38,68,0.88), rgba(10,22,42,0.92));
-      border: 1.5px solid #d9b86c; border-radius: 999px; padding: 4px 12px 4px 6px;
-      font-weight: 700; font-size: 14px; min-width: 98px; justify-content: space-between;
-    }
-    .top-icon-btn {
-      width: 38px; height: 38px; border-radius: 10px; border: 2px solid #e2c074;
-      background: linear-gradient(180deg, #4b5563, #27303d); color: #fff;
-      display: grid; place-items: center; cursor: pointer; position: relative; font-size: 17px;
-    }
-    .badge-red {
-      position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%;
-      background: #e53935; color: #fff; font-size: 11px; font-weight: 800;
-      display: grid; place-items: center; border: 1.5px solid #fff;
+      background: linear-gradient(180deg, rgba(8,26,44,0.9), rgba(4,14,26,0.95));
+      border: 1.5px solid #d9b86c; border-radius: 999px;
+      padding: 3px 12px 3px 6px; font-weight: 700; font-size: 14px; min-width: 96px; justify-content: space-between;
     }
 
-    .golden-pass {
-      position: absolute; top: 88px; left: 18px; z-index: 18; padding: 8px 18px;
-      background: radial-gradient(circle, #3f2814 0%, #1c1008 100%);
-      border: 2.5px solid #f4c65a; border-radius: 12px; color: #ffe38f;
-      font-weight: 900; text-align: center; font-size: 13px; cursor: pointer;
+    /* Screen switching */
+    .screen { display: none; position: relative; width: 100%; height: calc(100% - 58px); z-index: 10; }
+    .screen.active { display: block; }
+
+    /* Footer bar chung */
+    .footer-bar {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 64px;
+      display: flex; justify-content: center; align-items: center; gap: 14px;
+      background: linear-gradient(180deg, transparent, rgba(4,18,22,0.88));
+      padding: 0 18px; z-index: 25;
     }
-    .temple-btn {
-      position: absolute; left: 31%; top: 30%; z-index: 15; padding: 8px 46px;
-      background: linear-gradient(180deg, #21b8c2, #0c6b78); border: 2px solid #f5d887;
-      color: #fff; font-weight: 700; font-size: 16px;
-      clip-path: polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0 50%); cursor: pointer;
+    .f-btn {
+      padding: 10px 28px; border-radius: 12px; font-weight: 800; font-size: 16px;
+      border: 2px solid #e6ecf5; color: #fff; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .f-blue { background: linear-gradient(180deg, #3567a8, #1a3b6e); }
+    .f-purple { background: linear-gradient(180deg, #8b5cf6, #5b21b6); border-color: #f4d06f; }
+    .f-dark { background: linear-gradient(180deg, #2d3e50, #16202a); }
+    .f-small-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1.5px solid rgba(255,255,255,0.5); background: rgba(0,0,0,0.45); color: #fff; cursor: pointer;
+    }
+    .chat-fab {
+      position: absolute; right: 16px; bottom: 14px; z-index: 30;
+      background: #42b5f5; color: #fff; border: 0; border-radius: 999px;
+      padding: 7px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
     }
 
-    .squad {
-      position: absolute; left: 7%; right: 20%; bottom: 26%;
-      display: flex; justify-content: space-between; align-items: flex-end; z-index: 14;
+    /* ================= SCREEN 1: LẬP NHÓM ================= */
+    .char-count { position: absolute; right: 18px; top: -4px; font-size: 14px; font-weight: 700; text-shadow: 0 2px 4px #000; }
+    .top-slots {
+      display: flex; justify-content: center; gap: 16px;
+      padding-top: 12px; position: relative;
     }
-    .hero { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
-    .hero-avatar { font-size: 62px; filter: drop-shadow(0 12px 10px rgba(0,0,0,0.4)); transition: transform 0.18s; }
-    .hero:hover .hero-avatar { transform: translateY(-6px) scale(1.06); }
-    .stars { color: #ffd95a; font-size: 12px; text-shadow: 0 1px 3px #000; }
-    .hero-lv { font-weight: 800; font-size: 14px; text-shadow: 0 2px 4px rgba(0,0,0,0.85); }
-    .hero-name { font-size: 11px; background: rgba(0,0,0,0.45); padding: 1px 7px; border-radius: 999px; }
-
-    .right-rail { position: absolute; right: 14px; top: 74px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; z-index: 18; }
-    .promo-box { width: 185px; padding: 10px; border-radius: 10px; border: 2px solid #8fd8ff; background: linear-gradient(135deg, #1673c9, #0c3d7a); font-size: 12px; }
-    .promo-box strong { color: #ffe76e; display: block; font-size: 13px; margin-bottom: 2px; }
-    .event-pill { padding: 8px 16px; border-radius: 12px; border: 2px solid #ffe08a; background: linear-gradient(180deg, #1b8c5a, #0e4a30); font-weight: 800; font-size: 14px; cursor: pointer; }
-
-    .bottom-menu { position: absolute; left: 26px; bottom: 18px; display: flex; gap: 18px; z-index: 20; }
-    .hex-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; font-size: 13px; font-weight: 700; text-shadow: 0 2px 4px #000; position: relative; }
-    .hex-btn { width: 66px; height: 66px; display: grid; place-items: center; font-size: 26px; background: linear-gradient(180deg, #1c85a6, #0d3a59); border: 3px solid #f0cb72; clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); transition: transform 0.15s; }
-    .hex-wrap:hover .hex-btn { transform: translateY(-4px) scale(1.06); }
-
-    .start-area { position: absolute; right: 0; bottom: 0; z-index: 22; display: flex; align-items: flex-end; }
-    .start-banner { padding: 20px 38px 18px 64px; background: linear-gradient(135deg, #ffe399 0%, #f5b942 60%, #c9861d 100%); clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%); color: #2b2418; font-weight: 900; font-size: 24px; cursor: pointer; border-top: 3px solid #fff3c4; }
-    .compass { position: absolute; right: 24px; bottom: 48px; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle, #fff8e2 40%, #d49d3b 95%); border: 4px solid #8a5b14; display: grid; place-items: center; font-size: 38px; pointer-events: none; }
-    .chat-btn { position: absolute; right: 16px; bottom: 10px; z-index: 25; background: #42b5f5; color: #fff; font-weight: 700; font-size: 13px; padding: 6px 16px; border-radius: 999px; border: 0; cursor: pointer; }
-
-    /* Modal hệ thống game */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(4,10,20,0.72); display: none; justify-content: center; align-items: center; z-index: 70; }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: min(92vw, 760px); max-height: 84vh; overflow-y: auto;
-      background: linear-gradient(180deg, #17263d, #0d1626);
-      border: 2px solid #f0cb72; border-radius: 16px; padding: 20px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    .shelf-bar {
+      width: 68%; height: 10px; margin: -6px auto 12px;
+      background: linear-gradient(180deg, #d7b26d, #8c652a);
+      border-radius: 999px; border: 1px solid #fff2c2;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.5);
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 10px; }
-    .modal-head h3 { color: #ffe38f; font-size: 19px; }
-    .close-x { background: #334155; color: #fff; border: 0; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-weight: 700; }
+    .slot-box {
+      width: 122px; height: 74px; border-radius: 10px;
+      border: 3px solid #f5d678;
+      background: linear-gradient(180deg, #b87e14, #6e4506);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    }
+    .slot-box.pink { border-color: #f9a8d4; background: linear-gradient(180deg, #db2777, #831843); }
+    .slot-box .s-icon { font-size: 36px; line-height: 1; }
+    .slot-box .s-cost {
+      position: absolute; bottom: -10px; background: rgba(15,23,42,0.92);
+      border: 1.5px solid #f5d678; border-radius: 999px;
+      padding: 1px 10px; font-size: 11px; font-weight: 800; color: #ffe89e;
+    }
 
-    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-    .g-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(240,203,114,0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .btn { padding: 8px 12px; border-radius: 8px; border: 0; font-weight: 700; cursor: pointer; background: #2563eb; color: #fff; }
-    .btn.gold { background: #d97706; color: #fff; }
-    .btn.green { background: #16a34a; color: #fff; }
-    .btn.red { background: #dc2626; color: #fff; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .cards-row {
+      display: flex; justify-content: center; gap: 14px;
+      padding: 4px 18px 0;
+    }
+    .hero-card {
+      width: 186px; border-radius: 14px;
+      border: 3px solid #f5d678;
+      background: linear-gradient(180deg, #fff5c2 0%, #f3d27a 55%, #d6a43e 100%);
+      color: #2b210d; padding: 8px; position: relative;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      cursor: pointer; transition: transform 0.15s;
+    }
+    .hero-card:hover { transform: translateY(-4px); }
+    .hero-card.pink {
+      border-color: #fbcfe8;
+      background: linear-gradient(180deg, #fce7f3 0%, #f472b6 55%, #be185d 100%);
+      color: #3b0724;
+    }
+    .act-badge {
+      position: absolute; top: -8px; left: -6px;
+      background: linear-gradient(180deg, #f97316, #c2410c);
+      color: #fff; font-weight: 900; font-size: 11px;
+      padding: 2px 10px; border-radius: 999px; border: 1.5px solid #ffedd5;
+    }
+    .slot-num {
+      position: absolute; top: 8px; right: 8px; width: 22px; height: 22px;
+      border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff;
+      font-size: 12px; font-weight: 800; display: grid; place-items: center;
+    }
+    .hc-stars { text-align: center; color: #7c3aed; font-size: 12px; letter-spacing: 1px; margin-top: 2px; }
+    .hc-name { text-align: center; font-weight: 900; font-size: 15px; margin: 2px 0 4px; }
+    .hc-art-wrap {
+      display: grid; grid-template-columns: 30px 1fr 30px; align-items: center;
+      height: 116px; position: relative;
+    }
+    .mini-gem {
+      width: 26px; height: 26px; border-radius: 6px; font-size: 13px;
+      display: grid; place-items: center; font-weight: 900; color: #fff;
+      border: 1.5px solid rgba(255,255,255,0.8);
+      margin: 6px auto;
+    }
+    .g-a { background: #dc2626; }
+    .g-b { background: #9333ea; }
+    .g-c { background: #0284c7; }
+    .hc-sprite { font-size: 62px; text-align: center; filter: drop-shadow(0 8px 6px rgba(0,0,0,0.35)); }
+    .hc-stats {
+      background: rgba(255,255,255,0.52); border-radius: 8px; padding: 5px 7px;
+      font-size: 12px; font-weight: 700; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px;
+    }
+    .hc-max { background: #f59e0b; color: #fff; text-align: center; border-radius: 4px; font-size: 11px; padding: 0 4px; }
+    .hc-val { text-align: right; font-variant-numeric: tabular-nums; }
 
-    /* Combat UI */
-    .arena { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
-    .fighter { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 14px; text-align: center; }
-    .hp-bar { height: 14px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 8px 0; border: 1px solid rgba(255,255,255,0.25); }
-    .hp-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #86efac); transition: width 0.2s; }
-    .hp-fill.enemy { background: linear-gradient(90deg, #ef4444, #fca5a5); }
-    .battle-log { background: #070d17; border-radius: 10px; padding: 10px; height: 120px; overflow-y: auto; font-size: 13px; color: #cbd5e1; margin-bottom: 12px; }
+    /* ================= SCREEN 2 & 3: DRAW ================= */
+    .draw-tabs { display: flex; gap: 6px; padding: 4px 20px 0; }
+    .d-tab {
+      padding: 8px 26px; border-radius: 10px 10px 0 0; font-weight: 800; font-size: 15px;
+      border: 2px solid #cbd5e1; border-bottom: 0; cursor: pointer;
+      background: linear-gradient(180deg, #475569, #1e293b); color: #e2e8f0;
+    }
+    .d-tab.active {
+      background: linear-gradient(180deg, #fb7185, #be123c); color: #fff; border-color: #ffe4e6;
+    }
+    .draw-line { height: 2px; background: rgba(255,255,255,0.45); margin: 0 18px 18px; }
+    .banner-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+      padding: 0 28px;
+    }
+    .draw-banner {
+      border-radius: 18px; overflow: hidden; border: 3px solid #f5d678;
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 360px; cursor: pointer; transition: transform 0.16s;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+    }
+    .draw-banner:hover { transform: translateY(-6px); }
+    .b-purple { background: linear-gradient(180deg, #d946ef 0%, #a855f7 55%, #7e22ce 100%); }
+    .b-gold { background: linear-gradient(180deg, #fef08a 0%, #facc15 60%, #ca8a04 100%); color: #422006; }
+    .b-coral { background: linear-gradient(180deg, #fb7185 0%, #f97316 55%, #dc2626 100%); }
+    .b-head {
+      margin: 18px 14px 8px; padding: 7px 10px; border-radius: 999px;
+      background: #450a0a; border: 2px solid #facc15; color: #fde68a;
+      text-align: center; font-weight: 900; font-size: 16px;
+    }
+    .b-sub { text-align: center; font-weight: 800; font-size: 15px; margin-bottom: 10px; }
+    .b-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      padding: 0 16px;
+    }
+    .b-cell {
+      aspect-ratio: 1; border-radius: 6px; background: rgba(45,10,60,0.55);
+      border: 1.5px solid #f5d678; display: grid; place-items: center; font-size: 20px;
+    }
+    .b-cost {
+      background: rgba(245, 190, 66, 0.92); color: #2b1d07;
+      font-weight: 900; font-size: 18px; text-align: center;
+      padding: 10px; border-top: 2px solid #fff3c4;
+    }
+
+    /* ================= SCREEN 4: ITEM ================= */
+    .item-layout {
+      display: grid; grid-template-columns: 310px 1fr; gap: 16px;
+      padding: 8px 20px 0; height: calc(100% - 70px);
+    }
+    .hero-panel {
+      border-radius: 14px; border: 3px solid #f5d678;
+      background: linear-gradient(180deg, #fff3c4, #e6b850);
+      color: #2b210d; padding: 10px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .hp-top-nav { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 16px; }
+    .arrow-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #78350f; background: #fff; cursor: pointer; font-weight: 900; }
+    .equip-stage { display: grid; grid-template-columns: 62px 1fr 62px; align-items: center; margin: 10px 0; }
+    .eq-slot {
+      width: 56px; height: 56px; border-radius: 10px; border: 2px solid #fef08a;
+      background: linear-gradient(180deg, #b91c1c, #7f1d1d); color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 20px; margin: 8px auto; cursor: pointer; position: relative;
+    }
+    .eq-slot small { font-size: 10px; font-weight: 800; }
+    .eq-stats { background: rgba(255,255,255,0.58); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 800; }
+    .eq-stats .row { display: flex; justify-content: space-between; margin: 2px 0; }
+    .eq-ability {
+      background: rgba(255,255,255,0.45); border-radius: 8px; padding: 6px 8px;
+      font-size: 11px; font-weight: 800; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px;
+    }
+
+    .inv-panel {
+      display: flex; flex-direction: column;
+      background: rgba(12, 22, 38, 0.72); border: 2px solid #f5d678; border-radius: 14px;
+      overflow: hidden;
+    }
+    .inv-tabs { display: flex; gap: 4px; padding: 6px 8px 0; background: rgba(0,0,0,0.28); }
+    .i-tab {
+      padding: 6px 22px; border-radius: 8px 8px 0 0; border: 0; font-weight: 800; cursor: pointer;
+      background: #1e293b; color: #cbd5e1;
+    }
+    .i-tab.active { background: #f97316; color: #fff; }
+    .item-detail-bar {
+      background: linear-gradient(180deg, #451a03, #271004);
+      padding: 8px 14px; font-size: 12px; color: #fde68a; border-bottom: 1.5px solid #f5d678;
+      min-height: 54px;
+    }
+    .inv-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+      padding: 10px; overflow-y: auto; align-content: start;
+    }
+    .inv-card {
+      border-radius: 8px; border: 2px solid #f5d678; padding: 6px 4px;
+      background: #1e293b; text-align: center; cursor: pointer; position: relative;
+      font-size: 10px;
+    }
+    .inv-card.sel { outline: 3px solid #38bdf8; }
+    .inv-card.grade-A { background: linear-gradient(180deg, #991b1b, #450a0a); }
+    .inv-card.grade-B { background: linear-gradient(180deg, #6b21a8, #3b0764); }
+    .inv-card.grade-C { background: linear-gradient(180deg, #075985, #082f49); }
+    .inv-card .gr { position: absolute; top: 2px; left: 4px; font-weight: 900; font-size: 12px; }
+    .inv-card .eq-tag { position: absolute; top: 2px; right: 2px; background: #16a34a; font-size: 9px; padding: 1px 4px; border-radius: 4px; font-weight: 800; }
+    .inv-card .ic { font-size: 26px; margin: 4px 0; }
 
     /* Mod Menu */
-    .mod-toggle { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 90; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #f0cb72; background: rgba(15,23,42,0.92); color: #ffe38f; font-weight: 800; cursor: pointer; font-size: 12px; }
-    .mod-panel { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 95; width: 265px; padding: 14px; border-radius: 12px; background: rgba(15,23,42,0.97); border: 1.5px solid #f0cb72; font-size: 13px; }
+    .mod-toggle { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); z-index: 90; padding: 9px 11px; border-radius: 10px; border: 1.5px solid #f0cb72; background: rgba(15,23,42,0.92); color: #ffe38f; font-weight: 800; cursor: pointer; font-size: 12px; }
+    .mod-panel { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); z-index: 95; width: 250px; padding: 14px; border-radius: 12px; background: rgba(15,23,42,0.97); border: 1.5px solid #f0cb72; font-size: 12px; }
     .mod-panel.hidden { display: none; }
     .mod-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
     .mod-row input { padding: 5px 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; }
-    .mod-check { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .m-btn { padding: 6px; border-radius: 6px; border: 0; font-weight: 700; cursor: pointer; background: #2563eb; color: #fff; }
 
-    #toast { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); background: rgba(12,24,42,0.94); color: #ffe89e; padding: 7px 20px; border-radius: 999px; border: 1px solid #f0cb72; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity 0.25s; z-index: 120; pointer-events: none; }
+    #toast { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(10,20,36,0.95); color: #ffe89e; padding: 6px 18px; border-radius: 999px; border: 1.5px solid #f5d678; font-size: 13px; font-weight: 800; opacity: 0; transition: opacity 0.2s; z-index: 100; pointer-events: none; }
     #toast.show { opacity: 1; }
   </style>
 </head>
 <body>
 
   <div class="stage">
-    <div class="cloud c1"></div><div class="cloud c2"></div><div class="mountains"></div>
-    <div class="floating-island island-left"><div class="castle-shape"></div><div class="rock-base"></div></div>
-    <div class="floating-island island-right"><div class="pyramid-shape"></div><div class="rock-base"></div></div>
-    <div class="grass-cliff"></div>
-
-    <div class="top-bar">
-      <div class="profile-card">
-        <div class="avatar">🧝</div>
-        <div class="lvl-badge" id="uiLvl">110</div>
-        <div class="p-info">
-          <div class="sub">Main Account • Stage <span id="uiStage">1</span></div>
-          <div class="name">Chanbomaycai</div>
-          <div class="xp-bar"><div class="xp-fill" id="uiXpBar"></div></div>
-        </div>
+    <!-- Top Bar chung -->
+    <div class="topbar">
+      <div class="back-title" onclick="goScreen('team')">
+        <div class="back-circle">‹</div>
+        <span id="pageTitle">Lập nhóm</span>
       </div>
       <div class="resources">
-        <div class="res-pill"><span>🟣</span><span id="uiCloud">176</span></div>
-        <div class="res-pill"><span>🪙</span><span id="uiGold">27,064,742</span></div>
-        <div class="res-pill"><span>💎</span><span id="uiRuby">6</span></div>
-        <div class="res-pill"><span>💰</span><span id="uiBP">1,022</span></div>
-        <div class="top-icon-btn" onclick="openModal('mail')">✉️<span class="badge-red" id="mailBadge">2</span></div>
-        <div class="top-icon-btn" onclick="openModal('guild')">☰</div>
-        <div class="top-icon-btn" onclick="openModal('settings')">⚙️</div>
+        <div class="res-pill"><span>🌈</span><span id="rCrystal">5,895</span></div>
+        <div class="res-pill"><span>🟣</span><span id="rCloud">176</span></div>
+        <div class="res-pill"><span>🪙</span><span id="rGold">27,064,742</span></div>
+        <div class="res-pill"><span>💎</span><span id="rRuby">6</span></div>
+        <div class="res-pill"><span>💰</span><span id="rBP">1,022</span></div>
       </div>
     </div>
 
-    <div class="golden-pass" id="goldenPassBtn" onclick="openModal('pass')">GOLDEN<br/>PASS</div>
-    <button class="temple-btn" onclick="openModal('temple')">Đền</button>
+    <!-- SCREEN 1: LẬP NHÓM -->
+    <section class="screen active" id="screen-team">
+      <div class="char-count">My Characters : 30/33</div>
+      <div class="top-slots" id="topSlots"></div>
+      <div class="shelf-bar"></div>
+      <div class="cards-row" id="heroCards"></div>
 
-    <div class="squad" id="squadView"></div>
-
-    <div class="right-rail">
-      <div class="promo-box"><strong>Busidol Game World M</strong>Play &amp; Earn Free Rubies!<br/>Android only</div>
-      <div class="event-pill" onclick="openModal('event')">🎉 Event</div>
-      <div class="event-pill" style="background:linear-gradient(180deg,#0f6a82,#083545);" onclick="openModal('noel')">❄️ NOEL 2026</div>
-    </div>
-
-    <div class="bottom-menu">
-      <div class="hex-wrap" onclick="openModal('team')"><div class="hex-btn">⚔️</div>Lập nhóm</div>
-      <div class="hex-wrap" onclick="openModal('upgrade')"><div class="hex-btn">🔧</div>Nâng cấp</div>
-      <div class="hex-wrap" onclick="openModal('draw')"><div class="hex-btn">🃏</div>Draw<span class="badge-red" style="right:4px;top:0;">!</span></div>
-      <div class="hex-wrap" onclick="openModal('shop')"><div class="hex-btn">🏪</div>Shop</div>
-      <div class="hex-wrap" onclick="openModal('achieve')"><div class="hex-btn">🏆</div>Thành tích</div>
-      <div class="hex-wrap" onclick="openModal('guild')"><div class="hex-btn">🛡️</div>Bang hội</div>
-    </div>
-
-    <div class="start-area">
-      <div class="compass">🧭</div>
-      <button class="start-banner" onclick="openBattle()">GAME START</button>
-    </div>
-    <button class="chat-btn" onclick="openModal('chat')">● Chat</button>
-    <div id="toast"></div>
-  </div>
-
-  <!-- Mod / Debug Menu -->
-  <button class="mod-toggle" id="modToggle">MOD<br/>MENU</button>
-  <div class="mod-panel hidden" id="modPanel">
-    <div style="display:flex;justify-content:space-between;margin-bottom:8px;color:#ffe38f;font-weight:800;">
-      <span>Game Mod Menu</span><span style="cursor:pointer" id="closeMod">✕</span>
-    </div>
-    <div class="mod-row"><label>Gold</label><input id="mGold" type="number" /></div>
-    <div class="mod-row"><label>Ruby</label><input id="mRuby" type="number" /></div>
-    <div class="mod-row"><label>Cloud / B.P.</label><div style="display:flex;gap:6px;"><input id="mCloud" type="number" style="width:50%" /><input id="mBP" type="number" style="width:50%" /></div></div>
-    <div class="mod-row"><label>Hệ số sát thương (x)</label><input id="mDmgMult" type="number" step="0.5" /></div>
-    <div class="mod-check"><span>Bất tử (God Mode)</span><input type="checkbox" id="mGod" /></div>
-    <div class="mod-check"><span>Auto Battle</span><input type="checkbox" id="mAuto" /></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-      <button class="btn" onclick="applyMod()">Áp dụng</button>
-      <button class="btn gold" onclick="maxAllSquad()">Max Lv.150</button>
-      <button class="btn green" onclick="nextStage()">+1 Stage</button>
-      <button class="btn red" onclick="resetSave()">Reset Save</button>
-    </div>
-  </div>
-
-  <!-- Modal -->
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <h3 id="modalTitle">Modal</h3>
-        <button class="close-x" onclick="closeModal()">✕</button>
+      <div class="footer-bar">
+        <button class="f-small-pill" onclick="notify('Chuyển tới Moving 1-4 star')">Moving 1-4 star</button>
+        <button class="f-btn f-blue" onclick="notify('Đang ở màn Lập nhóm')">Quay lại</button>
+        <button class="f-btn f-purple" onclick="goScreen('draw-char')">🃏 Draw</button>
+        <button class="f-btn f-dark" onclick="notify('Bắt đầu trận đấu!')">Bắt đầu trò chơi</button>
+        <button class="f-small-pill" onclick="notify('Chuyển tới Moving 5-7 star')">Moving 5-7 star</button>
       </div>
-      <div id="modalBody"></div>
-    </div>
-  </div>
+    </section>
 
-  <script>
-    const STORAGE_KEY = 'eldorado_playable_save_v1';
-    const HERO_POOL = [
-      { id: 'knight', name: 'Kỵ sĩ Lửa', icon: '🏇', baseAtk: 140 },
-      { id: 'wolf', name: 'Hồ ly Bạch kim', icon: '🐺', baseAtk: 125 },
-      { id: 'rabbit', name: 'Thỏ Nguyệt Quang', icon: '🐰', baseAtk: 135 },
-      { id: 'whale', name: 'Tiên cá Cá voi', icon: '🐋', baseAtk: 155 },
-      { id: 'ninja', name: 'Sát thủ Bóng đêm', icon: '🥷', baseAtk: 145 },
-      { id: 'dragon', name: 'Long Vương', icon: '🐉', baseAtk: 180 },
-      { id: 'mage', name: 'Pháp sư Băng', icon: '🧙', baseAtk: 150 }
-    ];
-
-    const DEFAULT_STATE = {
-      level: 110, xp: 72, stage: 1,
-      gold: 27064742, ruby: 6, cloud: 176, bp: 1022,
-      wins: 0, draws: 0,
-      passClaimed: false, eventClaimed: false, noelClaimed: false,
-      mails: [
-        { id: 1, title: 'Quà ra mắt Server', gold: 500000, ruby: 5, claimed: false },
-        { id: 2, title: 'Code Noel 2026', gold: 250000, bp: 300, claimed: false }
-      ],
-      squad: [
-        { poolId: 'knight', lv: 100 },
-        { poolId: 'wolf', lv: 90 },
-        { poolId: 'rabbit', lv: 100 },
-        { poolId: 'whale', lv: 105 },
-        { poolId: 'ninja', lv: 95 }
-      ],
-      mods: { dmgMult: 1, god: false, auto: false }
-    };
-
-    let state = loadState();
-    let battle = null;
-    let autoTimer = null;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
-      } catch {
-        return structuredClone(DEFAULT_STATE);
-      }
-    }
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-    function fmt(n) { return Math.floor(Number(n) || 0).toLocaleString('en-US'); }
-
-    function notify(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg; t.classList.add('show');
-      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 1800);
-    }
-
-    function getSquadPower() {
-      return state.squad.reduce((sum, s) => {
-        const info = HERO_POOL.find(h => h.id === s.poolId) || HERO_POOL[0];
-        return sum + info.baseAtk * s.lv;
-      }, 0);
-    }
-
-    function addXp(amount) {
-      state.xp += amount;
-      while (state.xp >= 100) {
-        state.xp -= 100;
-        state.level += 1;
-        state.ruby += 1;
-      }
-    }
-
-    function renderAll() {
-      document.getElementById('uiLvl').textContent = state.level;
-      document.getElementById('uiStage').textContent = state.stage;
-      document.getElementById('uiXpBar').style.width = state.xp + '%';
-      document.getElementById('uiCloud').textContent = fmt(state.cloud);
-      document.getElementById('uiGold').textContent = fmt(state.gold);
-      document.getElementById('uiRuby').textContent = fmt(state.ruby);
-      document.getElementById('uiBP').textContent = fmt(state.bp);
-      document.getElementById('mailBadge').textContent = state.mails.filter(m => !m.claimed).length;
-
-      const squadEl = document.getElementById('squadView');
-      squadEl.innerHTML = state.squad.map((s, idx) => {
-        const h = HERO_POOL.find(x => x.id === s.poolId) || HERO_POOL[0];
-        return `
-          <div class="hero" onclick="openModal('upgrade', ${idx})">
-            <div class="hero-avatar">${h.icon}</div>
-            <div class="stars">★★★★★</div>
-            <div class="hero-lv">Lv.${s.lv}</div>
-            <div class="hero-name">${h.name}</div>
-          </div>`;
-      }).join('');
-
-      // Sync Mod inputs
-      document.getElementById('mGold').value = state.gold;
-      document.getElementById('mRuby').value = state.ruby;
-      document.getElementById('mCloud').value = state.cloud;
-      document.getElementById('mBP').value = state.bp;
-      document.getElementById('mDmgMult').value = state.mods.dmgMult;
-      document.getElementById('mGod').checked = state.mods.god;
-      document.getElementById('mAuto').checked = state.mods.auto;
-      saveState();
-    }
-
-    function openModal(type, arg = 0) {
-      const backdrop = document.getElementById('modalBackdrop');
-      const title = document.getElementById('modalTitle');
-      const body = document.getElementById('modalBody');
-      backdrop.classList.add('open');
-
-      if (type === 'upgrade') {
-        title.textContent = 'Nâng cấp Đội hình';
-        body.innerHTML = `<div class="grid-cards">` + state.squad.map((s, i) => {
-          const h = HERO_POOL.find(x => x.id === s.poolId);
-          const cost = s.lv * 15000;
-          return `
-            <div class="g-card">
-              <div style="font-size:32px;text-align:center">${h.icon}</div>
-              <strong>${h.name}</strong>
-              <div>Lv.${s.lv} • ATK ~${fmt(h.baseAtk * s.lv)}</div>
-              <button class="btn gold" onclick="upgradeHero(${i});openModal('upgrade',${i})">+1 Lv (${fmt(cost)} Gold)</button>
-            </div>`;
-        }).join('') + `</div>`;
-      } else if (type === 'team') {
-        title.textContent = 'Lập nhóm (Đổi tướng vào slot)';
-        body.innerHTML = state.squad.map((s, slot) => {
-          const opts = HERO_POOL.map(h => `<option value="${h.id}" ${h.id===s.poolId?'selected':''}>${h.icon} ${h.name}</option>`).join('');
-          return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;background:rgba(255,255,255,0.05);padding:10px;border-radius:10px;">
-            <span>Slot ${slot+1} (Lv.${s.lv})</span>
-            <select onchange="swapHero(${slot},this.value)" style="padding:6px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #f0cb72;">${opts}</select>
-          </div>`;
-        }).join('');
-      } else if (type === 'draw') {
-        title.textContent = `Draw (Đã quay: ${state.draws} lần)`;
-        body.innerHTML = `
-          <div style="display:flex;gap:10px;margin-bottom:14px;">
-            <button class="btn gold" onclick="doDraw(1)">Quay 1x (1 Ruby)</button>
-            <button class="btn green" onclick="doDraw(10)">Quay 10x (9 Ruby)</button>
-          </div>
-          <div id="drawLog" class="grid-cards"></div>`;
-      } else if (type === 'shop') {
-        title.textContent = 'Shop Tài nguyên';
-        body.innerHTML = `<div class="grid-cards">
-          <div class="g-card"><strong>Gói Vàng Lớn</strong><div>+5,000,000 Gold</div><button class="btn gold" onclick="buyShop('gold')">Mua (2 Ruby)</button></div>
-          <div class="g-card"><strong>Gói B.P. Chiến đấu</strong><div>+500 B.P.</div><button class="btn" onclick="buyShop('bp')">Mua (3 Ruby)</button></div>
-          <div class="g-card"><strong>Mây Tím</strong><div>+100 Cloud</div><button class="btn green" onclick="buyShop('cloud')">Mua (500k Gold)</button></div>
-        </div>`;
-      } else if (type === 'mail') {
-        title.textContent = 'Hộp thư';
-        body.innerHTML = state.mails.map(m => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid rgba(255,255,255,0.1);">
-            <div><strong>${m.title}</strong><div style="font-size:12px;color:#94a3b8;">Gold: ${fmt(m.gold||0)} | Ruby: ${m.ruby||0} | B.P.: ${m.bp||0}</div></div>
-            <button class="btn green" ${m.claimed?'disabled':''} onclick="claimMail(${m.id})">${m.claimed?'Đã nhận':'Nhận'}</button>
-          </div>`).join('');
-      } else if (type === 'pass' || type === 'event' || type === 'noel') {
-        const key = type === 'pass' ? 'passClaimed' : type === 'event' ? 'eventClaimed' : 'noelClaimed';
-        title.textContent = type.toUpperCase();
-        body.innerHTML = `<p style="margin-bottom:12px;">Nhận thưởng sự kiện trực tiếp vào tài khoản hiện tại.</p>
-          <button class="btn gold" ${state[key]?'disabled':''} onclick="claimEvent('${key}')">${state[key]?'Đã nhận thưởng':'Nhận +10 Ruby & +1,000,000 Gold'}</button>`;
-      } else if (type === 'achieve') {
-        title.textContent = 'Thành tích';
-        body.innerHTML = `<p>Số trận thắng: <strong>${state.wins}</strong> | Tổng lượt Draw: <strong>${state.draws}</strong> | Lực chiến: <strong>${fmt(getSquadPower())}</strong></p>`;
-      } else if (type === 'guild') {
-        title.textContent = 'Bang hội — dy dorado';
-        body.innerHTML = `<p>Thành viên: 42/50 • Boss Bang hội mở khóa ở Stage 3 (hiện tại: Stage ${state.stage}).</p>`;
-      } else if (type === 'settings') {
-        title.textContent = 'Cài đặt';
-        body.innerHTML = `<p>Lưu tự động qua <code>localStorage</code>. Dùng <strong>MOD MENU</strong> bên trái để chỉnh chỉ số hoặc test Auto Battle.</p>`;
-      } else if (type === 'temple') {
-        title.textContent = 'Đền Cổ';
-        body.innerHTML = `<p style="margin-bottom:12px;">Cúng tế 50 Cloud để nhận +25 XP và +3 Ruby.</p><button class="btn green" onclick="prayTemple()">Cúng tế</button>`;
-      } else if (type === 'chat') {
-        title.textContent = 'Kênh Chat';
-        body.innerHTML = `<div class="battle-log"><div>[System] Chào mừng tới dy dorado!</div><div>[Zeus] Code Noel 2026 đã gửi vào Hộp thư.</div><div>[Doey] Nhớ nâng cấp đội hình trước khi đánh Stage cao.</div></div>`;
-      }
-    }
-
-    function closeModal() {
-      clearInterval(autoTimer);
-      document.getElementById('modalBackdrop').classList.remove('open');
-    }
-
-    function upgradeHero(i) {
-      const s = state.squad[i];
-      const cost = s.lv * 15000;
-      if (state.gold < cost) return notify('Không đủ Gold!');
-      state.gold -= cost; s.lv += 1; addXp(12);
-      renderAll(); notify(`Đã nâng lên Lv.${s.lv}!`);
-    }
-    function swapHero(slot, poolId) {
-      state.squad[slot].poolId = poolId;
-      renderAll(); notify('Đã cập nhật đội hình!');
-    }
-    function doDraw(count) {
-      const cost = count === 10 ? 9 : 1;
-      if (state.ruby < cost) return notify('Không đủ Ruby!');
-      state.ruby -= cost; state.draws += count;
-      const log = document.getElementById('drawLog');
-      for (let i = 0; i < count; i++) {
-        const r = Math.random();
-        let label = '', g = 0, rb = 0, bp = 0;
-        if (r < 0.2) { rb = 3; label = '💎 +3 Ruby'; }
-        else if (r < 0.55) { bp = 250; label = '💰 +250 B.P.'; }
-        else { g = 400000; label = '🪙 +400k Gold'; }
-        state.gold += g; state.ruby += rb; state.bp += bp;
-        if (log) log.innerHTML += `<div class="g-card">${label}</div>`;
-      }
-      renderAll();
-    }
-    function buyShop(kind) {
-      if (kind === 'gold') { if (state.ruby < 2) return notify('Thiếu Ruby'); state.ruby -= 2; state.gold += 5000000; }
-      if (kind === 'bp') { if (state.ruby < 3) return notify('Thiếu Ruby'); state.ruby -= 3; state.bp += 500; }
-      if (kind === 'cloud') { if (state.gold < 500000) return notify('Thiếu Gold'); state.gold -= 500000; state.cloud += 100; }
-      renderAll(); notify('Mua thành công!');
-    }
-    function claimMail(id) {
-      const m = state.mails.find(x => x.id === id);
-      if (!m || m.claimed) return;
-      m.claimed = true; state.gold += m.gold || 0; state.ruby += m.ruby || 0; state.bp += m.bp || 0;
-      renderAll(); openModal('mail'); notify('Đã nhận thư!');
-    }
-    function claimEvent(key) {
-      state[key] = true; state.ruby += 10; state.gold += 1000000;
-      renderAll(); notify('Đã nhận thưởng sự kiện!');
-    }
-    function prayTemple() {
-      if (state.cloud < 50) return notify('Cần 50 Cloud');
-      state.cloud -= 50; state.ruby += 3; addXp(25);
-      renderAll(); notify('Cúng tế thành công!');
-    }
-
-    /* Combat thật */
-    function openBattle() {
-      const maxPlayerHp = 1000 + state.level * 35;
-      const maxEnemyHp = 900 + state.stage * 750;
-      battle = {
-        playerHp: maxPlayerHp, maxPlayerHp,
-        enemyHp: maxEnemyHp, maxEnemyHp,
-        enemyAtk: 110 + state.stage * 85,
-        finished: false
-      };
-      document.getElementById('modalTitle').textContent = `Chiến đấu — Stage ${state.stage}`;
-      document.getElementById('modalBackdrop').classList.add('open');
-      renderBattle();
-      clearInterval(autoTimer);
-      if (state.mods.auto) {
-        autoTimer = setInterval(() => {
-          if (!battle || battle.finished) return clearInterval(autoTimer);
-          playerAttack(1);
-        }, 550);
-      }
-    }
-
-    function renderBattle() {
-      const pPct = Math.max(0, (battle.playerHp / battle.maxPlayerHp) * 100);
-      const ePct = Math.max(0, (battle.enemyHp / battle.maxEnemyHp) * 100);
-      document.getElementById('modalBody').innerHTML = `
-        <div class="arena">
-          <div class="fighter">
-            <div style="font-size:38px">⚔️</div>
-            <strong>Đội hình của bạn (Lv.${state.level})</strong>
-            <div class="hp-bar"><div class="hp-fill" style="width:${pPct}%"></div></div>
-            <div>HP: ${fmt(battle.playerHp)} / ${fmt(battle.maxPlayerHp)}</div>
-          </div>
-          <div class="fighter">
-            <div style="font-size:38px">👹</div>
-            <strong>Boss Stage ${state.stage}</strong>
-            <div class="hp-bar"><div class="hp-fill enemy" style="width:${ePct}%"></div></div>
-            <div>HP: ${fmt(battle.enemyHp)} / ${fmt(battle.maxEnemyHp)}</div>
-          </div>
+    <!-- SCREEN 2: DRAW NHÂN VẬT -->
+    <section class="screen" id="screen-draw-char">
+      <div class="draw-tabs">
+        <button class="d-tab active" onclick="goScreen('draw-char')">🐧 Nhân vật</button>
+        <button class="d-tab" onclick="goScreen('draw-char');notify('Tab Heroes')">🛡️ Heroes</button>
+        <button class="d-tab" onclick="goScreen('draw-item')">📦 Item</button>
+      </div>
+      <div class="draw-line"></div>
+      <div class="banner-row">
+        <div class="draw-banner b-purple" onclick="gachaChar('SELECTION', 'ruby', 100, 1)">
+          <div><div class="b-head">SELECTION</div><div class="b-sub">4 sao đến 7 sao</div><div class="b-grid" id="bg1"></div></div>
+          <div class="b-cost">💎 100</div>
         </div>
-        <div class="battle-log" id="battleLog">Trận đấu bắt đầu!</div>
-        <div style="display:flex;gap:10px;">
-          <button class="btn gold" ${battle.finished?'disabled':''} onclick="playerAttack(1)">Tấn công</button>
-          <button class="btn green" ${battle.finished?'disabled':''} onclick="playerAttack(1.8)">Kỹ năng (x1.8)</button>
-          <button class="btn" onclick="openBattle()">Đánh lại</button>
-        </div>`;
-    }
+        <div class="draw-banner b-purple" onclick="gachaChar('SELECTION PLUS', 'ruby', 500, 6)">
+          <div><div class="b-head">SELECTION PLUS</div><div class="b-sub">(4 sao đến 7 sao) x 6</div><div class="b-grid" id="bg2"></div></div>
+          <div class="b-cost">💎 500</div>
+        </div>
+        <div class="draw-banner b-gold" onclick="gachaChar('LEGEND', 'cloud', 30, 1)">
+          <div><div class="b-head">LEGEND</div><div class="b-sub">5 sao đến 8 sao</div><div class="b-grid" id="bg3"></div></div>
+          <div class="b-cost">🟣 30</div>
+        </div>
+        <div class="draw-banner b-gold" onclick="gachaChar('LEGEND PLUS', 'cloud', 150, 6)">
+          <div><div class="b-head">LEGEND PLUS</div><div class="b-sub">(5 sao đến 8 sao) x 6</div><div class="b-grid" id="bg4"></div></div>
+          <div class="b-cost">🟣 150</div>
+        </div>
+      </div>
+      <div class="footer-bar">
+        <button class="f-btn f-blue" onclick="goScreen('team')">Quay lại</button>
+        <button class="f-btn f-purple" onclick="goScreen('team')">⚔️ Lập nhóm</button>
+        <button class="f-btn f-dark" onclick="goScreen('item')">🎒 Kho Item</button>
+      </div>
+    </section>
 
-    function appendLog(msg) {
-      const el = document.getElementById('battleLog');
-      if (el) { el.innerHTML += `<div>${msg}</div>`; el.scrollTop = el.scrollHeight; }
-    }
-
-    function playerAttack(skillMult) {
-      if (!battle || battle.finished) return;
-      const dmg = Math.floor((getSquadPower() / 45) * skillMult * state.mods.dmgMult);
-      battle.enemyHp -= dmg;
-      appendLog(`Bạn gây <strong>${fmt(dmg)}</strong> sát thương!`);
-
-      if (battle.enemyHp <= 0) {
-        battle.enemyHp = 0; battle.finished = true;
-        const rewardGold = 350000 * state.stage;
-        const rewardRuby = 2 + Math.floor(state.stage / 2);
-        state.gold += rewardGold; state.ruby += rewardRuby; state.wins += 1; state.stage += 1;
-        addXp(30); renderAll();
-        appendLog(`<span style="color:#4ade80">Chiến thắng! +${fmt(rewardGold)} Gold, +${rewardRuby} Ruby, lên Stage ${state.stage}.</span>`);
-        renderBattle();
-        return;
-      }
-
-      const eDmg = state.mods.god ? 0 : battle.enemyAtk;
-      battle.playerHp -= eDmg;
-      appendLog(`Boss gây ${fmt(eDmg)} sát thương${state.mods.god?' (God Mode)':''}.`);
-
-      if (battle.playerHp <= 0) {
-        battle.playerHp = 0; battle.finished = true;
-        appendLog(`<span style="color:#f87171">Đội hình bị hạ gục! Hãy nâng cấp hoặc bật Mod Menu.</span>`);
-      }
-      renderBattle();
-    }
-
-    /* Mod Menu */
-    document.getElementById('modToggle').onclick = () => document.getElementById('modPanel').classList.toggle('hidden');
-    document.getElementById('closeMod').onclick = () => document.getElementById('modPanel').classList.add('hidden');
-
-    function applyMod() {
-      state.gold = Number(document.getElementById('mGold').value) || 0;
-      state.ruby = Number(document.getElementById('mRuby').value) || 0;
-      state.cloud = Number(document.getElementById('mCloud').value) || 0;
-      state.bp = Number(document.getElementById('mBP').value) || 0;
-      state.mods.dmgMult = Number(document.getElementById('mDmgMult').value) || 1;
-      state.mods.god = document.getElementById('mGod').checked;
-      state.mods.auto = document.getElementById('mAuto').checked;
-      renderAll(); notify('Đã áp dụng Mod!');
-    }
-    function maxAllSquad() {
-      state.squad.forEach(s => s.lv = 150);
-      renderAll(); notify('Toàn đội đạt Lv.150!');
-    }
-    function nextStage() {
-      state.stage += 1; renderAll(); notify(`Đã chuyển sang Stage ${state.stage}`);
-    }
-    function resetSave() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = structuredClone(DEFAULT_STATE);
-      renderAll(); notify('Đã reset file save!');
-    }
-
-    renderAll();
-  </script>
-</body>
-</html>
+    <!-- SCREEN 3: DRAW ITEM -->
+    <section class="screen" id="screen-draw-item">
+      <div class="draw-tabs">
+        <button class="d-tab" onclick="goScreen('draw-char')">🐧 Nhân vật</button>
+        <button class="d-tab" onclick="goScreen('draw-char')">🛡️ Heroes</button>
+        <button class="d-tab active" onclick="goScreen('draw-item')">📦 Item</button>
+      </div>
+      <div class="draw-line"></div>
+      <div class="banner-row">
+        <div class="draw-banner b-coral" onclick="gachaItem(['Sword','Wings'], 50, 1)">
+          <div><div class="b-head">E ~ C grade</div><div class="b-sub">Sword, Wings gacha</div><div style="text-align:center;font-size:48px;margin-top:34px;">🗡️<br/>🪽</div></div>
+          <div class="b-cost">💎 50</div>
+        </div>
+        <div class="draw-banner b-coral" onclick="gachaItem(['Shield','Clock'], 50, 1)">
+          <div><div class="b-head">E ~ C grade</div><div class="b-sub">Shield, Clock gacha</div><div style="text-align:center;font-size:48px;margin-top:34px;">🛡️<br/>⏱️</div></div>
+          <div class
