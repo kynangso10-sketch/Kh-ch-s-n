@@ -3,569 +3,600 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Cảnh Báo Cháy - Thời Gian Thực</title>
-  <!-- Tailwind CSS để tạo giao diện hiện đại, đáp ứng tốt trên mọi thiết bị -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Inter hỗ trợ tiếng Việt đẹp mắt -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <title>El Dorado — Playable Web RPG + Mod Menu</title>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
-      font-family: 'Inter', sans-serif;
-      transition: background-color 0.4s ease;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #09111e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      color: #fff;
     }
 
-    /* Hiệu ứng chấm trạng thái online */
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.55; transform: scale(1.2); }
-    }
-    .dot-pulse {
-      animation: pulse-dot 1.8s infinite ease-in-out;
-    }
-
-    /* Hiệu ứng nền đỏ nhấp nháy khẩn cấp khi BÁO CHÁY */
-    @keyframes alarm-bg {
-      0%, 100% { background-color: #fef2f2; }
-      50% { background-color: #fee2e2; }
-    }
-    .alarm-active-bg {
-      animation: alarm-bg 1s infinite ease-in-out;
+    .stage {
+      position: relative;
+      width: min(100vw, 1280px);
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(180deg, #1b7ae8 0%, #58b4f7 48%, #a6e3ff 72%, #c9f0ff 100%);
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
     }
 
-    /* Hiệu ứng rung/nhấp nháy viền hộp trạng thái khi BÁO CHÁY */
-    @keyframes alarm-box {
-      0%, 100% {
-        border-color: #ef4444;
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
-      }
-      50% {
-        border-color: #b91c1c;
-        box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
-      }
-    }
-    .alarm-box-pulse {
-      animation: alarm-box 1.2s infinite ease-in-out;
+    .cloud { position: absolute; background: rgba(255,255,255,0.88); border-radius: 999px; }
+    .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+    .c1 { width: 170px; height: 42px; top: 18%; left: 10%; }
+    .c1::before { width: 70px; height: 70px; top: -32px; left: 26px; }
+    .c1::after { width: 52px; height: 52px; top: -22px; right: 24px; }
+    .c2 { width: 220px; height: 48px; top: 34%; left: 52%; }
+    .c2::before { width: 90px; height: 90px; top: -44px; left: 36px; }
+    .c2::after { width: 64px; height: 64px; top: -28px; right: 30px; }
+
+    .mountains {
+      position: absolute; inset: 30% 0 20% 0;
+      background-color: #3f7ec9;
+      clip-path: polygon(0 100%, 12% 38%, 27% 72%, 41% 45%, 56% 78%, 73% 48%, 86% 22%, 100% 60%, 100% 100%);
+      opacity: 0.72;
     }
 
-    /* Hiệu ứng rung nhẹ cho biểu tượng lửa/chuông */
-    @keyframes siren-shake {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      20% { transform: rotate(-10deg) scale(1.08); }
-      40% { transform: rotate(10deg) scale(1.08); }
-      60% { transform: rotate(-6deg) scale(1.04); }
-      80% { transform: rotate(6deg) scale(1.04); }
+    .floating-island { position: absolute; display: flex; flex-direction: column; align-items: center; animation: floatY 4.5s ease-in-out infinite; }
+    @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .island-left { left: 24%; top: 10%; }
+    .island-right { right: 19%; top: 14%; animation-delay: 1.4s; }
+    .castle-shape { width: 110px; height: 70px; background: linear-gradient(180deg, #3c5d7c, #1f354a); clip-path: polygon(10% 100%, 10% 50%, 24% 50%, 24% 25%, 36% 10%, 48% 25%, 48% 45%, 64% 45%, 64% 20%, 76% 4%, 86% 22%, 86% 52%, 94% 52%, 94% 100%); }
+    .pyramid-shape { width: 110px; height: 72px; background: linear-gradient(135deg, #c9d96f 0%, #5c9159 100%); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
+    .rock-base { width: 150px; height: 42px; background: linear-gradient(180deg, #6b7265 0%, #3d454c 100%); clip-path: polygon(0 0, 100% 0, 82% 72%, 55% 100%, 24% 78%); }
+
+    .grass-cliff {
+      position: absolute; left: -4%; right: 14%; bottom: -8%; height: 44%;
+      background: linear-gradient(180deg, #d7e36b 0%, #99be42 28%, #476c34 78%, #1f331c 100%);
+      clip-path: polygon(0 18%, 74% 14%, 86% 26%, 98% 58%, 100% 100%, 0 100%);
     }
-    .icon-shake {
-      display: inline-block;
-      animation: siren-shake 0.8s infinite ease-in-out;
+
+    /* Top bar */
+    .top-bar { position: absolute; top: 10px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 20; }
+    .profile-card {
+      display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 6px;
+      border-radius: 999px; border: 2px solid #d9b86c;
+      background: linear-gradient(180deg, rgba(44,78,122,0.92), rgba(22,42,74,0.95));
+      min-width: 285px; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
     }
+    .avatar { width: 54px; height: 54px; border-radius: 10px; border: 2px solid #f0cc75; background: linear-gradient(135deg, #2b4c5e, #6ec4b8); display: grid; place-items: center; font-size: 28px; }
+    .lvl-badge { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #b8d3f2; background: #2b486b; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+    .p-info { flex: 1; }
+    .p-info .sub { font-size: 11px; color: #dbe9ff; }
+    .p-info .name { font-size: 14px; font-weight: 700; color: #ffe89e; margin-bottom: 4px; }
+    .xp-bar { height: 7px; border-radius: 999px; background: #0f1c2e; border: 1px solid #9db4d1; overflow: hidden; }
+    .xp-fill { height: 100%; width: 72%; background: linear-gradient(90deg, #56c2ff, #ffd56b); transition: width 0.25s; }
+
+    .resources { display: flex; align-items: center; gap: 10px; }
+    .res-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: linear-gradient(180deg, rgba(16,38,68,0.88), rgba(10,22,42,0.92));
+      border: 1.5px solid #d9b86c; border-radius: 999px; padding: 4px 12px 4px 6px;
+      font-weight: 700; font-size: 14px; min-width: 98px; justify-content: space-between;
+    }
+    .top-icon-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: 2px solid #e2c074;
+      background: linear-gradient(180deg, #4b5563, #27303d); color: #fff;
+      display: grid; place-items: center; cursor: pointer; position: relative; font-size: 17px;
+    }
+    .badge-red {
+      position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%;
+      background: #e53935; color: #fff; font-size: 11px; font-weight: 800;
+      display: grid; place-items: center; border: 1.5px solid #fff;
+    }
+
+    .golden-pass {
+      position: absolute; top: 88px; left: 18px; z-index: 18; padding: 8px 18px;
+      background: radial-gradient(circle, #3f2814 0%, #1c1008 100%);
+      border: 2.5px solid #f4c65a; border-radius: 12px; color: #ffe38f;
+      font-weight: 900; text-align: center; font-size: 13px; cursor: pointer;
+    }
+    .temple-btn {
+      position: absolute; left: 31%; top: 30%; z-index: 15; padding: 8px 46px;
+      background: linear-gradient(180deg, #21b8c2, #0c6b78); border: 2px solid #f5d887;
+      color: #fff; font-weight: 700; font-size: 16px;
+      clip-path: polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0 50%); cursor: pointer;
+    }
+
+    .squad {
+      position: absolute; left: 7%; right: 20%; bottom: 26%;
+      display: flex; justify-content: space-between; align-items: flex-end; z-index: 14;
+    }
+    .hero { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+    .hero-avatar { font-size: 62px; filter: drop-shadow(0 12px 10px rgba(0,0,0,0.4)); transition: transform 0.18s; }
+    .hero:hover .hero-avatar { transform: translateY(-6px) scale(1.06); }
+    .stars { color: #ffd95a; font-size: 12px; text-shadow: 0 1px 3px #000; }
+    .hero-lv { font-weight: 800; font-size: 14px; text-shadow: 0 2px 4px rgba(0,0,0,0.85); }
+    .hero-name { font-size: 11px; background: rgba(0,0,0,0.45); padding: 1px 7px; border-radius: 999px; }
+
+    .right-rail { position: absolute; right: 14px; top: 74px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; z-index: 18; }
+    .promo-box { width: 185px; padding: 10px; border-radius: 10px; border: 2px solid #8fd8ff; background: linear-gradient(135deg, #1673c9, #0c3d7a); font-size: 12px; }
+    .promo-box strong { color: #ffe76e; display: block; font-size: 13px; margin-bottom: 2px; }
+    .event-pill { padding: 8px 16px; border-radius: 12px; border: 2px solid #ffe08a; background: linear-gradient(180deg, #1b8c5a, #0e4a30); font-weight: 800; font-size: 14px; cursor: pointer; }
+
+    .bottom-menu { position: absolute; left: 26px; bottom: 18px; display: flex; gap: 18px; z-index: 20; }
+    .hex-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; font-size: 13px; font-weight: 700; text-shadow: 0 2px 4px #000; position: relative; }
+    .hex-btn { width: 66px; height: 66px; display: grid; place-items: center; font-size: 26px; background: linear-gradient(180deg, #1c85a6, #0d3a59); border: 3px solid #f0cb72; clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); transition: transform 0.15s; }
+    .hex-wrap:hover .hex-btn { transform: translateY(-4px) scale(1.06); }
+
+    .start-area { position: absolute; right: 0; bottom: 0; z-index: 22; display: flex; align-items: flex-end; }
+    .start-banner { padding: 20px 38px 18px 64px; background: linear-gradient(135deg, #ffe399 0%, #f5b942 60%, #c9861d 100%); clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%); color: #2b2418; font-weight: 900; font-size: 24px; cursor: pointer; border-top: 3px solid #fff3c4; }
+    .compass { position: absolute; right: 24px; bottom: 48px; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle, #fff8e2 40%, #d49d3b 95%); border: 4px solid #8a5b14; display: grid; place-items: center; font-size: 38px; pointer-events: none; }
+    .chat-btn { position: absolute; right: 16px; bottom: 10px; z-index: 25; background: #42b5f5; color: #fff; font-weight: 700; font-size: 13px; padding: 6px 16px; border-radius: 999px; border: 0; cursor: pointer; }
+
+    /* Modal hệ thống game */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(4,10,20,0.72); display: none; justify-content: center; align-items: center; z-index: 70; }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(92vw, 760px); max-height: 84vh; overflow-y: auto;
+      background: linear-gradient(180deg, #17263d, #0d1626);
+      border: 2px solid #f0cb72; border-radius: 16px; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 10px; }
+    .modal-head h3 { color: #ffe38f; font-size: 19px; }
+    .close-x { background: #334155; color: #fff; border: 0; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-weight: 700; }
+
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .g-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(240,203,114,0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .btn { padding: 8px 12px; border-radius: 8px; border: 0; font-weight: 700; cursor: pointer; background: #2563eb; color: #fff; }
+    .btn.gold { background: #d97706; color: #fff; }
+    .btn.green { background: #16a34a; color: #fff; }
+    .btn.red { background: #dc2626; color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Combat UI */
+    .arena { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+    .fighter { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 14px; text-align: center; }
+    .hp-bar { height: 14px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 8px 0; border: 1px solid rgba(255,255,255,0.25); }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #86efac); transition: width 0.2s; }
+    .hp-fill.enemy { background: linear-gradient(90deg, #ef4444, #fca5a5); }
+    .battle-log { background: #070d17; border-radius: 10px; padding: 10px; height: 120px; overflow-y: auto; font-size: 13px; color: #cbd5e1; margin-bottom: 12px; }
+
+    /* Mod Menu */
+    .mod-toggle { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 90; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #f0cb72; background: rgba(15,23,42,0.92); color: #ffe38f; font-weight: 800; cursor: pointer; font-size: 12px; }
+    .mod-panel { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 95; width: 265px; padding: 14px; border-radius: 12px; background: rgba(15,23,42,0.97); border: 1.5px solid #f0cb72; font-size: 13px; }
+    .mod-panel.hidden { display: none; }
+    .mod-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+    .mod-row input { padding: 5px 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    .mod-check { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+
+    #toast { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); background: rgba(12,24,42,0.94); color: #ffe89e; padding: 7px 20px; border-radius: 999px; border: 1px solid #f0cb72; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity 0.25s; z-index: 120; pointer-events: none; }
+    #toast.show { opacity: 1; }
   </style>
 </head>
-<body id="pageBody" class="min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6">
+<body>
 
-  <!-- Khung giao diện chính -->
-  <main class="w-full max-w-lg bg-white rounded-3xl shadow-2xl shadow-slate-300/60 border border-slate-100 p-5 sm:p-8 transition-all">
+  <div class="stage">
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="mountains"></div>
+    <div class="floating-island island-left"><div class="castle-shape"></div><div class="rock-base"></div></div>
+    <div class="floating-island island-right"><div class="pyramid-shape"></div><div class="rock-base"></div></div>
+    <div class="grass-cliff"></div>
 
-    <!-- Tiêu đề hệ thống -->
-    <header class="text-center mb-5">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold uppercase tracking-wider mb-3">
-        <span>Giám sát ESP32 • Firebase RTDB</span>
+    <div class="top-bar">
+      <div class="profile-card">
+        <div class="avatar">🧝</div>
+        <div class="lvl-badge" id="uiLvl">110</div>
+        <div class="p-info">
+          <div class="sub">Main Account • Stage <span id="uiStage">1</span></div>
+          <div class="name">Chanbomaycai</div>
+          <div class="xp-bar"><div class="xp-fill" id="uiXpBar"></div></div>
+        </div>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-        Hệ Thống Cảnh Báo Cháy
-      </h1>
-      <p class="text-sm text-slate-500 mt-1">
-        Theo dõi cảm biến khói / lửa theo thời gian thực
-      </p>
-    </header>
-
-    <!-- Hộp hiển thị trạng thái chính -->
-    <section
-      id="statusBox"
-      class="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-7 mb-5 text-center transition-all duration-300"
-    >
-      <div id="statusIcon" class="text-6xl sm:text-7xl mb-3 select-none" aria-hidden="true">⏳</div>
-      <div id="statusText" class="text-2xl sm:text-3xl font-black text-slate-700 tracking-wide">
-        ĐANG KẾT NỐI...
-      </div>
-      <div id="statusSubText" class="text-sm font-medium text-slate-500 mt-1.5">
-        Vui lòng chờ hệ thống đồng bộ dữ liệu từ cảm biến
-      </div>
-      <div id="rawValue" class="inline-block mt-3 px-3 py-1 rounded-full bg-white/80 border border-slate-200 text-xs font-semibold text-slate-600">
-        Giá trị Firebase: --
-      </div>
-    </section>
-
-    <!-- Hướng dẫn xử lý khẩn cấp (Chỉ hiện khi phát hiện cháy) -->
-    <section
-      id="emergencyGuide"
-      class="hidden mb-5 rounded-2xl bg-red-600 text-white p-4 sm:p-5 shadow-lg shadow-red-200"
-      role="alert"
-    >
-      <div class="flex items-center gap-2 font-extrabold text-sm sm:text-base uppercase tracking-wide mb-2.5">
-        <span aria-hidden="true">🚨</span>
-        <span>Hướng dẫn xử lý khẩn cấp</span>
-      </div>
-      <ul class="space-y-2 text-xs sm:text-sm font-medium text-red-50">
-        <li class="flex items-start gap-2">
-          <span class="font-bold text-white">1.</span>
-          <span><strong>Cúp cầu dao điện</strong> tổng ngay lập tức để tránh chập cháy lan rộng.</span>
-        </li>
-        <li class="flex items-start gap-2">
-          <span class="font-bold text-white">2.</span>
-          <span><strong>Gọi ngay 114</strong> (Cảnh sát PCCC) và báo rõ địa chỉ, tình hình đám cháy.</span>
-        </li>
-        <li class="flex items-start gap-2">
-          <span class="font-bold text-white">3.</span>
-          <span><strong>Sơ tán khẩn cấp</strong> theo lối thoát hiểm, cúi thấp người tránh khói độc.</span>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Hộp thông báo mô phỏng / cảnh báo hệ thống -->
-    <div
-      id="noticeBox"
-      class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm px-4 py-2.5 leading-relaxed"
-      role="status"
-    ></div>
-
-    <!-- Nút Bật/Tắt Còi Báo Động (Web Audio API) -->
-    <div class="mb-5">
-      <button
-        id="sirenBtn"
-        type="button"
-        class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-sm transition cursor-pointer active:scale-[0.98]"
-      >
-        <span id="sirenIcon" class="text-lg">🔇</span>
-        <span id="sirenLabel">Còi báo động: ĐANG TẮT (Bấm để bật)</span>
-      </button>
-    </div>
-
-    <!-- Thanh trạng thái kết nối & thời gian cập nhật -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 py-3 border-y border-slate-100 mb-5">
-      <div class="flex items-center gap-2 font-semibold">
-        <span id="connDot" class="inline-block w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-        <span id="connText">Đang kết nối...</span>
-      </div>
-      <div id="lastUpdated" class="tabular-nums font-medium">
-        Cập nhật: --:--:--
+      <div class="resources">
+        <div class="res-pill"><span>🟣</span><span id="uiCloud">176</span></div>
+        <div class="res-pill"><span>🪙</span><span id="uiGold">27,064,742</span></div>
+        <div class="res-pill"><span>💎</span><span id="uiRuby">6</span></div>
+        <div class="res-pill"><span>💰</span><span id="uiBP">1,022</span></div>
+        <div class="top-icon-btn" onclick="openModal('mail')">✉️<span class="badge-red" id="mailBadge">2</span></div>
+        <div class="top-icon-btn" onclick="openModal('guild')">☰</div>
+        <div class="top-icon-btn" onclick="openModal('settings')">⚙️</div>
       </div>
     </div>
 
-    <!-- Các nút điều khiển chính -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-      <button
-        id="refreshBtn"
-        type="button"
-        class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-      >
-        Làm mới ngay
-      </button>
-      <button
-        id="toggleBtn"
-        type="button"
-        class="px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-      >
-        Mô phỏng / Đổi trạng thái (Test)
-      </button>
+    <div class="golden-pass" id="goldenPassBtn" onclick="openModal('pass')">GOLDEN<br/>PASS</div>
+    <button class="temple-btn" onclick="openModal('temple')">Đền</button>
+
+    <div class="squad" id="squadView"></div>
+
+    <div class="right-rail">
+      <div class="promo-box"><strong>Busidol Game World M</strong>Play &amp; Earn Free Rubies!<br/>Android only</div>
+      <div class="event-pill" onclick="openModal('event')">🎉 Event</div>
+      <div class="event-pill" style="background:linear-gradient(180deg,#0f6a82,#083545);" onclick="openModal('noel')">❄️ NOEL 2026</div>
     </div>
 
-    <!-- Lịch sử cảnh báo gần nhất -->
-    <section class="bg-slate-50 rounded-2xl border border-slate-200/80 p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wide">
-          Lịch sử trạng thái gần nhất
-        </h2>
-        <button
-          id="clearLogBtn"
-          type="button"
-          class="text-xs font-medium text-slate-400 hover:text-slate-600 transition cursor-pointer"
-        >
-          Xóa log
-        </button>
-      </div>
-      <ul id="historyList" class="space-y-2 max-h-40 overflow-y-auto pr-1 text-xs sm:text-sm">
-        <li class="text-slate-400 italic text-center py-2">
-          Chưa có sự kiện thay đổi trạng thái nào.
-        </li>
-      </ul>
-    </section>
+    <div class="bottom-menu">
+      <div class="hex-wrap" onclick="openModal('team')"><div class="hex-btn">⚔️</div>Lập nhóm</div>
+      <div class="hex-wrap" onclick="openModal('upgrade')"><div class="hex-btn">🔧</div>Nâng cấp</div>
+      <div class="hex-wrap" onclick="openModal('draw')"><div class="hex-btn">🃏</div>Draw<span class="badge-red" style="right:4px;top:0;">!</span></div>
+      <div class="hex-wrap" onclick="openModal('shop')"><div class="hex-btn">🏪</div>Shop</div>
+      <div class="hex-wrap" onclick="openModal('achieve')"><div class="hex-btn">🏆</div>Thành tích</div>
+      <div class="hex-wrap" onclick="openModal('guild')"><div class="hex-btn">🛡️</div>Bang hội</div>
+    </div>
 
-  </main>
+    <div class="start-area">
+      <div class="compass">🧭</div>
+      <button class="start-banner" onclick="openBattle()">GAME START</button>
+    </div>
+    <button class="chat-btn" onclick="openModal('chat')">● Chat</button>
+    <div id="toast"></div>
+  </div>
+
+  <!-- Mod / Debug Menu -->
+  <button class="mod-toggle" id="modToggle">MOD<br/>MENU</button>
+  <div class="mod-panel hidden" id="modPanel">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;color:#ffe38f;font-weight:800;">
+      <span>Game Mod Menu</span><span style="cursor:pointer" id="closeMod">✕</span>
+    </div>
+    <div class="mod-row"><label>Gold</label><input id="mGold" type="number" /></div>
+    <div class="mod-row"><label>Ruby</label><input id="mRuby" type="number" /></div>
+    <div class="mod-row"><label>Cloud / B.P.</label><div style="display:flex;gap:6px;"><input id="mCloud" type="number" style="width:50%" /><input id="mBP" type="number" style="width:50%" /></div></div>
+    <div class="mod-row"><label>Hệ số sát thương (x)</label><input id="mDmgMult" type="number" step="0.5" /></div>
+    <div class="mod-check"><span>Bất tử (God Mode)</span><input type="checkbox" id="mGod" /></div>
+    <div class="mod-check"><span>Auto Battle</span><input type="checkbox" id="mAuto" /></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <button class="btn" onclick="applyMod()">Áp dụng</button>
+      <button class="btn gold" onclick="maxAllSquad()">Max Lv.150</button>
+      <button class="btn green" onclick="nextStage()">+1 Stage</button>
+      <button class="btn red" onclick="resetSave()">Reset Save</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
 
   <script>
-    // Đường dẫn Firebase Realtime Database
-    const DB_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/tt.json";
-    // Chu kỳ tự động lấy dữ liệu (2000ms = 2 giây)
-    const REFRESH_INTERVAL_MS = 2000;
-    // Số lượng dòng lịch sử tối đa
-    const MAX_LOG_ITEMS = 12;
+    const STORAGE_KEY = 'eldorado_playable_save_v1';
+    const HERO_POOL = [
+      { id: 'knight', name: 'Kỵ sĩ Lửa', icon: '🏇', baseAtk: 140 },
+      { id: 'wolf', name: 'Hồ ly Bạch kim', icon: '🐺', baseAtk: 125 },
+      { id: 'rabbit', name: 'Thỏ Nguyệt Quang', icon: '🐰', baseAtk: 135 },
+      { id: 'whale', name: 'Tiên cá Cá voi', icon: '🐋', baseAtk: 155 },
+      { id: 'ninja', name: 'Sát thủ Bóng đêm', icon: '🥷', baseAtk: 145 },
+      { id: 'dragon', name: 'Long Vương', icon: '🐉', baseAtk: 180 },
+      { id: 'mage', name: 'Pháp sư Băng', icon: '🧙', baseAtk: 150 }
+    ];
 
-    // Biến trạng thái ứng dụng
-    let currentStatus = null;       // true: BÁO CHÁY, false: AN TOÀN, null: chưa xác định
-    let isSimulationMode = false;   // Chế độ mô phỏng cục bộ nếu Firebase chặn quyền ghi
-    let isSirenEnabled = false;     // Trạng thái người dùng đã cho phép phát âm thanh hay chưa
-    let historyLogs = [];           // Mảng lưu lịch sử thay đổi trạng thái
+    const DEFAULT_STATE = {
+      level: 110, xp: 72, stage: 1,
+      gold: 27064742, ruby: 6, cloud: 176, bp: 1022,
+      wins: 0, draws: 0,
+      passClaimed: false, eventClaimed: false, noelClaimed: false,
+      mails: [
+        { id: 1, title: 'Quà ra mắt Server', gold: 500000, ruby: 5, claimed: false },
+        { id: 2, title: 'Code Noel 2026', gold: 250000, bp: 300, claimed: false }
+      ],
+      squad: [
+        { poolId: 'knight', lv: 100 },
+        { poolId: 'wolf', lv: 90 },
+        { poolId: 'rabbit', lv: 100 },
+        { poolId: 'whale', lv: 105 },
+        { poolId: 'ninja', lv: 95 }
+      ],
+      mods: { dmgMult: 1, god: false, auto: false }
+    };
 
-    // Biến cho Web Audio API (Còi báo động)
-    let audioCtx = null;
-    let sirenOsc = null;
-    let sirenGain = null;
-    let sirenInterval = null;
-    let isSirenPlaying = false;
+    let state = loadState();
+    let battle = null;
+    let autoTimer = null;
 
-    // Tham chiếu các phần tử DOM
-    const pageBody = document.getElementById("pageBody");
-    const statusBox = document.getElementById("statusBox");
-    const statusIcon = document.getElementById("statusIcon");
-    const statusText = document.getElementById("statusText");
-    const statusSubText = document.getElementById("statusSubText");
-    const rawValue = document.getElementById("rawValue");
-    const emergencyGuide = document.getElementById("emergencyGuide");
-    const noticeBox = document.getElementById("noticeBox");
-    const connDot = document.getElementById("connDot");
-    const connText = document.getElementById("connText");
-    const lastUpdated = document.getElementById("lastUpdated");
-    const refreshBtn = document.getElementById("refreshBtn");
-    const toggleBtn = document.getElementById("toggleBtn");
-    const sirenBtn = document.getElementById("sirenBtn");
-    const sirenIcon = document.getElementById("sirenIcon");
-    const sirenLabel = document.getElementById("sirenLabel");
-    const historyList = document.getElementById("historyList");
-    const clearLogBtn = document.getElementById("clearLogBtn");
-
-    /**
-     * Khởi tạo AudioContext (chỉ gọi sau thao tác bấm nút của người dùng)
-     */
-    function ensureAudioContext() {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextClass();
-      }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
-    }
-
-    /**
-     * Bắt đầu phát tiếng còi hú báo cháy bằng Web Audio API
-     */
-    function startSirenSound() {
-      if (!isSirenEnabled || isSirenPlaying) return;
+    function loadState() {
       try {
-        ensureAudioContext();
-        sirenOsc = audioCtx.createOscillator();
-        sirenGain = audioCtx.createGain();
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function fmt(n) { return Math.floor(Number(n) || 0).toLocaleString('en-US'); }
 
-        sirenOsc.type = "sawtooth";
-        sirenOsc.frequency.setValueAtTime(650, audioCtx.currentTime);
-        sirenGain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    function notify(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 1800);
+    }
 
-        sirenOsc.connect(sirenGain);
-        sirenGain.connect(audioCtx.destination);
-        sirenOsc.start();
-        isSirenPlaying = true;
+    function getSquadPower() {
+      return state.squad.reduce((sum, s) => {
+        const info = HERO_POOL.find(h => h.id === s.poolId) || HERO_POOL[0];
+        return sum + info.baseAtk * s.lv;
+      }, 0);
+    }
 
-        // Tạo hiệu ứng còi hú lên xuống liên tục (650Hz <-> 1250Hz)
-        let highTone = false;
-        sirenInterval = setInterval(() => {
-          if (!audioCtx || !sirenOsc) return;
-          highTone = !highTone;
-          const targetFreq = highTone ? 1250 : 650;
-          sirenOsc.frequency.linearRampToValueAtTime(targetFreq, audioCtx.currentTime + 0.35);
-        }, 400);
-      } catch (err) {
-        console.error("Không thể phát âm thanh:", err);
+    function addXp(amount) {
+      state.xp += amount;
+      while (state.xp >= 100) {
+        state.xp -= 100;
+        state.level += 1;
+        state.ruby += 1;
       }
     }
 
-    /**
-     * Dừng phát tiếng còi hú
-     */
-    function stopSirenSound() {
-      if (sirenInterval) {
-        clearInterval(sirenInterval);
-        sirenInterval = null;
-      }
-      if (sirenOsc) {
-        try {
-          sirenOsc.stop();
-          sirenOsc.disconnect();
-        } catch (_) {}
-        sirenOsc = null;
-      }
-      if (sirenGain) {
-        try {
-          sirenGain.disconnect();
-        } catch (_) {}
-        sirenGain = null;
-      }
-      isSirenPlaying = false;
+    function renderAll() {
+      document.getElementById('uiLvl').textContent = state.level;
+      document.getElementById('uiStage').textContent = state.stage;
+      document.getElementById('uiXpBar').style.width = state.xp + '%';
+      document.getElementById('uiCloud').textContent = fmt(state.cloud);
+      document.getElementById('uiGold').textContent = fmt(state.gold);
+      document.getElementById('uiRuby').textContent = fmt(state.ruby);
+      document.getElementById('uiBP').textContent = fmt(state.bp);
+      document.getElementById('mailBadge').textContent = state.mails.filter(m => !m.claimed).length;
+
+      const squadEl = document.getElementById('squadView');
+      squadEl.innerHTML = state.squad.map((s, idx) => {
+        const h = HERO_POOL.find(x => x.id === s.poolId) || HERO_POOL[0];
+        return `
+          <div class="hero" onclick="openModal('upgrade', ${idx})">
+            <div class="hero-avatar">${h.icon}</div>
+            <div class="stars">★★★★★</div>
+            <div class="hero-lv">Lv.${s.lv}</div>
+            <div class="hero-name">${h.name}</div>
+          </div>`;
+      }).join('');
+
+      // Sync Mod inputs
+      document.getElementById('mGold').value = state.gold;
+      document.getElementById('mRuby').value = state.ruby;
+      document.getElementById('mCloud').value = state.cloud;
+      document.getElementById('mBP').value = state.bp;
+      document.getElementById('mDmgMult').value = state.mods.dmgMult;
+      document.getElementById('mGod').checked = state.mods.god;
+      document.getElementById('mAuto').checked = state.mods.auto;
+      saveState();
     }
 
-    /**
-     * Bật / tắt chế độ còi báo động âm thanh
-     */
-    function toggleSiren() {
-      isSirenEnabled = !isSirenEnabled;
+    function openModal(type, arg = 0) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const title = document.getElementById('modalTitle');
+      const body = document.getElementById('modalBody');
+      backdrop.classList.add('open');
 
-      if (isSirenEnabled) {
-        ensureAudioContext();
-        sirenBtn.className = "w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-2xl border-2 border-red-300 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm transition cursor-pointer active:scale-[0.98]";
-        sirenIcon.textContent = "🔊";
-        sirenLabel.textContent = "Còi báo động: ĐANG BẬT (Tự hú khi có cháy)";
-
-        // Nếu hiện tại đang báo cháy thì hú ngay lập tức
-        if (currentStatus === true) {
-          startSirenSound();
-        }
-      } else {
-        stopSirenSound();
-        sirenBtn.className = "w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-sm transition cursor-pointer active:scale-[0.98]";
-        sirenIcon.textContent = "🔇";
-        sirenLabel.textContent = "Còi báo động: ĐANG TẮT (Bấm để bật)";
-      }
-    }
-
-    /**
-     * Hiển thị thông báo phụ trên giao diện
-     */
-    function showNotice(message) {
-      noticeBox.textContent = message;
-      noticeBox.classList.remove("hidden");
-    }
-
-    /**
-     * Ẩn thông báo phụ
-     */
-    function hideNotice() {
-      noticeBox.classList.add("hidden");
-      noticeBox.textContent = "";
-    }
-
-    /**
-     * Thêm một dòng vào lịch sử trạng thái khi có sự thay đổi
-     */
-    function addHistoryLog(isFire, simulated = false) {
-      const timeStr = new Date().toLocaleTimeString("vi-VN");
-      const sourceLabel = simulated ? "Mô phỏng" : "Firebase";
-
-      historyLogs.unshift({
-        time: timeStr,
-        isFire,
-        source: sourceLabel
-      });
-
-      if (historyLogs.length > MAX_LOG_ITEMS) {
-        historyLogs.pop();
-      }
-      renderHistory();
-    }
-
-    /**
-     * Vẽ lại danh sách lịch sử trạng thái
-     */
-    function renderHistory() {
-      if (historyLogs.length === 0) {
-        historyList.innerHTML = `<li class="text-slate-400 italic text-center py-2">Chưa có sự kiện thay đổi trạng thái nào.</li>`;
-        return;
-      }
-
-      historyList.innerHTML = historyLogs
-        .map((item) => {
-          const badgeClass = item.isFire
-            ? "bg-red-100 text-red-700 border-red-200"
-            : "bg-emerald-100 text-emerald-700 border-emerald-200";
-          const label = item.isFire ? "BÁO CHÁY" : "AN TOÀN";
-          const icon = item.isFire ? "🔥" : "🛡️";
-
+      if (type === 'upgrade') {
+        title.textContent = 'Nâng cấp Đội hình';
+        body.innerHTML = `<div class="grid-cards">` + state.squad.map((s, i) => {
+          const h = HERO_POOL.find(x => x.id === s.poolId);
+          const cost = s.lv * 15000;
           return `
-            <li class="flex items-center justify-between gap-2 bg-white border border-slate-200/70 rounded-xl px-3 py-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span aria-hidden="true">${icon}</span>
-                <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${badgeClass}">${label}</span>
-                <span class="text-[11px] text-slate-400 truncate">(${item.source})</span>
-              </div>
-              <span class="text-xs font-semibold text-slate-600 tabular-nums shrink-0">${item.time}</span>
-            </li>
-          `;
-        })
-        .join("");
-    }
-
-    /**
-     * Cập nhật toàn bộ giao diện theo giá trị true/false nhận được
-     */
-    function updateUI(value, simulated = false) {
-      const isFire = value === true || value === "true";
-      const isSafe = value === false || value === "false";
-      const now = new Date().toLocaleTimeString("vi-VN");
-
-      lastUpdated.textContent = `Cập nhật: ${now}`;
-
-      // Cập nhật trạng thái kết nối
-      if (simulated) {
-        connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-amber-500";
-        connText.textContent = "Đang mô phỏng nội bộ";
-      } else {
-        connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 dot-pulse";
-        connText.textContent = "Đã kết nối Firebase";
-      }
-
-      if (isFire) {
-        // Ghi log nếu trạng thái thay đổi
-        if (currentStatus !== true) {
-          addHistoryLog(true, simulated);
-        }
-        currentStatus = true;
-
-        pageBody.className = "min-h-screen flex items-center justify-center p-4 sm:p-6 alarm-active-bg";
-        statusBox.className = "rounded-2xl border-2 border-red-500 bg-red-100 px-5 py-7 mb-5 text-center transition-all duration-300 alarm-box-pulse";
-        statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none icon-shake";
-        statusIcon.textContent = "🔥";
-        statusText.className = "text-2xl sm:text-3xl font-black text-red-700 tracking-wide";
-        statusText.textContent = "BÁO CHÁY! NGUY HIỂM";
-        statusSubText.className = "text-sm font-semibold text-red-600 mt-1.5";
-        statusSubText.textContent = "Phát hiện dấu hiệu cháy từ cảm biến ESP32";
-        rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-red-300 text-xs font-bold text-red-700";
-        rawValue.textContent = `Giá trị Firebase: ${JSON.stringify(value)}`;
-
-        emergencyGuide.classList.remove("hidden");
-        startSirenSound();
-      } else if (isSafe) {
-        // Ghi log nếu trạng thái thay đổi
-        if (currentStatus !== false) {
-          addHistoryLog(false, simulated);
-        }
-        currentStatus = false;
-
-        pageBody.className = "min-h-screen flex items-center justify-center bg-emerald-50 p-4 sm:p-6";
-        statusBox.className = "rounded-2xl border-2 border-emerald-400 bg-emerald-100/80 px-5 py-7 mb-5 text-center transition-all duration-300";
-        statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none";
-        statusIcon.textContent = "🛡️";
-        statusText.className = "text-2xl sm:text-3xl font-black text-emerald-700 tracking-wide";
-        statusText.textContent = "AN TOÀN / BÌNH THƯỜNG";
-        statusSubText.className = "text-sm font-medium text-emerald-700/80 mt-1.5";
-        statusSubText.textContent = "Không phát hiện khói hoặc nhiệt độ bất thường";
-        rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-emerald-300 text-xs font-bold text-emerald-700";
-        rawValue.textContent = `Giá trị Firebase: ${JSON.stringify(value)}`;
-
-        emergencyGuide.classList.add("hidden");
-        stopSirenSound();
-      } else {
-        currentStatus = null;
-        stopSirenSound();
-        emergencyGuide.classList.add("hidden");
-
-        pageBody.className = "min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6";
-        statusBox.className = "rounded-2xl border-2 border-amber-400 bg-amber-50 px-5 py-7 mb-5 text-center transition-all duration-300";
-        statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none";
-        statusIcon.textContent = "⚠️";
-        statusText.className = "text-xl sm:text-2xl font-extrabold text-amber-800";
-        statusText.textContent = "Dữ liệu không hợp lệ";
-        statusSubText.className = "text-sm font-medium text-amber-700 mt-1.5";
-        statusSubText.textContent = "Firebase cần trả về giá trị true hoặc false";
-        rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-amber-300 text-xs font-semibold text-amber-700";
-        rawValue.textContent = `Giá trị nhận được: ${JSON.stringify(value)}`;
+            <div class="g-card">
+              <div style="font-size:32px;text-align:center">${h.icon}</div>
+              <strong>${h.name}</strong>
+              <div>Lv.${s.lv} • ATK ~${fmt(h.baseAtk * s.lv)}</div>
+              <button class="btn gold" onclick="upgradeHero(${i});openModal('upgrade',${i})">+1 Lv (${fmt(cost)} Gold)</button>
+            </div>`;
+        }).join('') + `</div>`;
+      } else if (type === 'team') {
+        title.textContent = 'Lập nhóm (Đổi tướng vào slot)';
+        body.innerHTML = state.squad.map((s, slot) => {
+          const opts = HERO_POOL.map(h => `<option value="${h.id}" ${h.id===s.poolId?'selected':''}>${h.icon} ${h.name}</option>`).join('');
+          return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;background:rgba(255,255,255,0.05);padding:10px;border-radius:10px;">
+            <span>Slot ${slot+1} (Lv.${s.lv})</span>
+            <select onchange="swapHero(${slot},this.value)" style="padding:6px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #f0cb72;">${opts}</select>
+          </div>`;
+        }).join('');
+      } else if (type === 'draw') {
+        title.textContent = `Draw (Đã quay: ${state.draws} lần)`;
+        body.innerHTML = `
+          <div style="display:flex;gap:10px;margin-bottom:14px;">
+            <button class="btn gold" onclick="doDraw(1)">Quay 1x (1 Ruby)</button>
+            <button class="btn green" onclick="doDraw(10)">Quay 10x (9 Ruby)</button>
+          </div>
+          <div id="drawLog" class="grid-cards"></div>`;
+      } else if (type === 'shop') {
+        title.textContent = 'Shop Tài nguyên';
+        body.innerHTML = `<div class="grid-cards">
+          <div class="g-card"><strong>Gói Vàng Lớn</strong><div>+5,000,000 Gold</div><button class="btn gold" onclick="buyShop('gold')">Mua (2 Ruby)</button></div>
+          <div class="g-card"><strong>Gói B.P. Chiến đấu</strong><div>+500 B.P.</div><button class="btn" onclick="buyShop('bp')">Mua (3 Ruby)</button></div>
+          <div class="g-card"><strong>Mây Tím</strong><div>+100 Cloud</div><button class="btn green" onclick="buyShop('cloud')">Mua (500k Gold)</button></div>
+        </div>`;
+      } else if (type === 'mail') {
+        title.textContent = 'Hộp thư';
+        body.innerHTML = state.mails.map(m => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid rgba(255,255,255,0.1);">
+            <div><strong>${m.title}</strong><div style="font-size:12px;color:#94a3b8;">Gold: ${fmt(m.gold||0)} | Ruby: ${m.ruby||0} | B.P.: ${m.bp||0}</div></div>
+            <button class="btn green" ${m.claimed?'disabled':''} onclick="claimMail(${m.id})">${m.claimed?'Đã nhận':'Nhận'}</button>
+          </div>`).join('');
+      } else if (type === 'pass' || type === 'event' || type === 'noel') {
+        const key = type === 'pass' ? 'passClaimed' : type === 'event' ? 'eventClaimed' : 'noelClaimed';
+        title.textContent = type.toUpperCase();
+        body.innerHTML = `<p style="margin-bottom:12px;">Nhận thưởng sự kiện trực tiếp vào tài khoản hiện tại.</p>
+          <button class="btn gold" ${state[key]?'disabled':''} onclick="claimEvent('${key}')">${state[key]?'Đã nhận thưởng':'Nhận +10 Ruby & +1,000,000 Gold'}</button>`;
+      } else if (type === 'achieve') {
+        title.textContent = 'Thành tích';
+        body.innerHTML = `<p>Số trận thắng: <strong>${state.wins}</strong> | Tổng lượt Draw: <strong>${state.draws}</strong> | Lực chiến: <strong>${fmt(getSquadPower())}</strong></p>`;
+      } else if (type === 'guild') {
+        title.textContent = 'Bang hội — dy dorado';
+        body.innerHTML = `<p>Thành viên: 42/50 • Boss Bang hội mở khóa ở Stage 3 (hiện tại: Stage ${state.stage}).</p>`;
+      } else if (type === 'settings') {
+        title.textContent = 'Cài đặt';
+        body.innerHTML = `<p>Lưu tự động qua <code>localStorage</code>. Dùng <strong>MOD MENU</strong> bên trái để chỉnh chỉ số hoặc test Auto Battle.</p>`;
+      } else if (type === 'temple') {
+        title.textContent = 'Đền Cổ';
+        body.innerHTML = `<p style="margin-bottom:12px;">Cúng tế 50 Cloud để nhận +25 XP và +3 Ruby.</p><button class="btn green" onclick="prayTemple()">Cúng tế</button>`;
+      } else if (type === 'chat') {
+        title.textContent = 'Kênh Chat';
+        body.innerHTML = `<div class="battle-log"><div>[System] Chào mừng tới dy dorado!</div><div>[Zeus] Code Noel 2026 đã gửi vào Hộp thư.</div><div>[Doey] Nhớ nâng cấp đội hình trước khi đánh Stage cao.</div></div>`;
       }
     }
 
-    /**
-     * Hiển thị lỗi kết nối Firebase / mạng
-     */
-    function showError(message) {
-      const now = new Date().toLocaleTimeString("vi-VN");
-      lastUpdated.textContent = `Cập nhật: ${now}`;
-      connDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-red-500";
-      connText.textContent = "Mất kết nối";
-
-      emergencyGuide.classList.add("hidden");
-      stopSirenSound();
-
-      pageBody.className = "min-h-screen flex items-center justify-center bg-slate-100 p-4 sm:p-6";
-      statusBox.className = "rounded-2xl border-2 border-orange-400 bg-orange-50 px-5 py-7 mb-5 text-center transition-all duration-300";
-      statusIcon.className = "text-6xl sm:text-7xl mb-3 select-none";
-      statusIcon.textContent = "❌";
-      statusText.className = "text-xl sm:text-2xl font-extrabold text-orange-800";
-      statusText.textContent = "Lỗi tải dữ liệu";
-      statusSubText.className = "text-sm font-medium text-orange-700 mt-1.5";
-      statusSubText.textContent = message;
-      rawValue.className = "inline-block mt-3 px-3 py-1 rounded-full bg-white/90 border border-orange-200 text-xs font-semibold text-orange-700";
-      rawValue.textContent = "Kiểm tra lại kết nối mạng hoặc Firebase Rules";
+    function closeModal() {
+      clearInterval(autoTimer);
+      document.getElementById('modalBackdrop').classList.remove('open');
     }
 
-    /**
-     * Lấy trạng thái từ Firebase Realtime Database bằng fetch()
-     */
-    async function fetchStatus(isManual = false) {
-      if (isSimulationMode && !isManual) {
+    function upgradeHero(i) {
+      const s = state.squad[i];
+      const cost = s.lv * 15000;
+      if (state.gold < cost) return notify('Không đủ Gold!');
+      state.gold -= cost; s.lv += 1; addXp(12);
+      renderAll(); notify(`Đã nâng lên Lv.${s.lv}!`);
+    }
+    function swapHero(slot, poolId) {
+      state.squad[slot].poolId = poolId;
+      renderAll(); notify('Đã cập nhật đội hình!');
+    }
+    function doDraw(count) {
+      const cost = count === 10 ? 9 : 1;
+      if (state.ruby < cost) return notify('Không đủ Ruby!');
+      state.ruby -= cost; state.draws += count;
+      const log = document.getElementById('drawLog');
+      for (let i = 0; i < count; i++) {
+        const r = Math.random();
+        let label = '', g = 0, rb = 0, bp = 0;
+        if (r < 0.2) { rb = 3; label = '💎 +3 Ruby'; }
+        else if (r < 0.55) { bp = 250; label = '💰 +250 B.P.'; }
+        else { g = 400000; label = '🪙 +400k Gold'; }
+        state.gold += g; state.ruby += rb; state.bp += bp;
+        if (log) log.innerHTML += `<div class="g-card">${label}</div>`;
+      }
+      renderAll();
+    }
+    function buyShop(kind) {
+      if (kind === 'gold') { if (state.ruby < 2) return notify('Thiếu Ruby'); state.ruby -= 2; state.gold += 5000000; }
+      if (kind === 'bp') { if (state.ruby < 3) return notify('Thiếu Ruby'); state.ruby -= 3; state.bp += 500; }
+      if (kind === 'cloud') { if (state.gold < 500000) return notify('Thiếu Gold'); state.gold -= 500000; state.cloud += 100; }
+      renderAll(); notify('Mua thành công!');
+    }
+    function claimMail(id) {
+      const m = state.mails.find(x => x.id === id);
+      if (!m || m.claimed) return;
+      m.claimed = true; state.gold += m.gold || 0; state.ruby += m.ruby || 0; state.bp += m.bp || 0;
+      renderAll(); openModal('mail'); notify('Đã nhận thư!');
+    }
+    function claimEvent(key) {
+      state[key] = true; state.ruby += 10; state.gold += 1000000;
+      renderAll(); notify('Đã nhận thưởng sự kiện!');
+    }
+    function prayTemple() {
+      if (state.cloud < 50) return notify('Cần 50 Cloud');
+      state.cloud -= 50; state.ruby += 3; addXp(25);
+      renderAll(); notify('Cúng tế thành công!');
+    }
+
+    /* Combat thật */
+    function openBattle() {
+      const maxPlayerHp = 1000 + state.level * 35;
+      const maxEnemyHp = 900 + state.stage * 750;
+      battle = {
+        playerHp: maxPlayerHp, maxPlayerHp,
+        enemyHp: maxEnemyHp, maxEnemyHp,
+        enemyAtk: 110 + state.stage * 85,
+        finished: false
+      };
+      document.getElementById('modalTitle').textContent = `Chiến đấu — Stage ${state.stage}`;
+      document.getElementById('modalBackdrop').classList.add('open');
+      renderBattle();
+      clearInterval(autoTimer);
+      if (state.mods.auto) {
+        autoTimer = setInterval(() => {
+          if (!battle || battle.finished) return clearInterval(autoTimer);
+          playerAttack(1);
+        }, 550);
+      }
+    }
+
+    function renderBattle() {
+      const pPct = Math.max(0, (battle.playerHp / battle.maxPlayerHp) * 100);
+      const ePct = Math.max(0, (battle.enemyHp / battle.maxEnemyHp) * 100);
+      document.getElementById('modalBody').innerHTML = `
+        <div class="arena">
+          <div class="fighter">
+            <div style="font-size:38px">⚔️</div>
+            <strong>Đội hình của bạn (Lv.${state.level})</strong>
+            <div class="hp-bar"><div class="hp-fill" style="width:${pPct}%"></div></div>
+            <div>HP: ${fmt(battle.playerHp)} / ${fmt(battle.maxPlayerHp)}</div>
+          </div>
+          <div class="fighter">
+            <div style="font-size:38px">👹</div>
+            <strong>Boss Stage ${state.stage}</strong>
+            <div class="hp-bar"><div class="hp-fill enemy" style="width:${ePct}%"></div></div>
+            <div>HP: ${fmt(battle.enemyHp)} / ${fmt(battle.maxEnemyHp)}</div>
+          </div>
+        </div>
+        <div class="battle-log" id="battleLog">Trận đấu bắt đầu!</div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn gold" ${battle.finished?'disabled':''} onclick="playerAttack(1)">Tấn công</button>
+          <button class="btn green" ${battle.finished?'disabled':''} onclick="playerAttack(1.8)">Kỹ năng (x1.8)</button>
+          <button class="btn" onclick="openBattle()">Đánh lại</button>
+        </div>`;
+    }
+
+    function appendLog(msg) {
+      const el = document.getElementById('battleLog');
+      if (el) { el.innerHTML += `<div>${msg}</div>`; el.scrollTop = el.scrollHeight; }
+    }
+
+    function playerAttack(skillMult) {
+      if (!battle || battle.finished) return;
+      const dmg = Math.floor((getSquadPower() / 45) * skillMult * state.mods.dmgMult);
+      battle.enemyHp -= dmg;
+      appendLog(`Bạn gây <strong>${fmt(dmg)}</strong> sát thương!`);
+
+      if (battle.enemyHp <= 0) {
+        battle.enemyHp = 0; battle.finished = true;
+        const rewardGold = 350000 * state.stage;
+        const rewardRuby = 2 + Math.floor(state.stage / 2);
+        state.gold += rewardGold; state.ruby += rewardRuby; state.wins += 1; state.stage += 1;
+        addXp(30); renderAll();
+        appendLog(`<span style="color:#4ade80">Chiến thắng! +${fmt(rewardGold)} Gold, +${rewardRuby} Ruby, lên Stage ${state.stage}.</span>`);
+        renderBattle();
         return;
       }
-      if (isManual) {
-        isSimulationMode = false;
-        hideNotice();
-      }
 
-      try {
-        const response = await fetch(DB_URL, { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: Không thể đọc dữ liệu từ Firebase.`);
-        }
-        const data = await response.json();
-        updateUI(data, false);
-      } catch (error) {
-        console.error("Lỗi fetch:", error);
-        showError(error.message || "Không thể kết nối đến Firebase.");
+      const eDmg = state.mods.god ? 0 : battle.enemyAtk;
+      battle.playerHp -= eDmg;
+      appendLog(`Boss gây ${fmt(eDmg)} sát thương${state.mods.god?' (God Mode)':''}.`);
+
+      if (battle.playerHp <= 0) {
+        battle.playerHp = 0; battle.finished = true;
+        appendLog(`<span style="color:#f87171">Đội hình bị hạ gục! Hãy nâng cấp hoặc bật Mod Menu.</span>`);
       }
+      renderBattle();
     }
 
-    /**
-     * Gửi lệnh PUT lên Firebase để đổi trạng thái true/false.
-     * Nếu Firebase từ chối quyền ghi, tự động chuyển sang chế độ mô phỏng nội bộ.
-     */
-    async function toggleStatus() {
-      const nextValue = currentStatus === true ? false : true;
-      toggleBtn.disabled = true;
+    /* Mod Menu */
+    document.getElementById('modToggle').onclick = () => document.getElementById('modPanel').classList.toggle('hidden');
+    document.getElementById('closeMod').onclick = () => document.getElementById('modPanel').classList.add('hidden');
 
-      try {
-        const response = await fetch(DB_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextValue)
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status} - Chưa mở quyền ghi (.write: true)`);
-        }
-
-        const updatedData = await response.json();
-        isSimulationMode = false;
-        hideNotice();
-        updateUI(updatedData, false);
-      } catch (error) {
-        console.warn("Chuyển sang chế độ mô phỏng nội bộ:", error);
-        isSimulationMode = true;
-        updateUI(nextValue, true);
-        showNotice(`Không thể ghi lên Firebase (${error.message}). Đang mô phỏng đổi trạng thái trực tiếp trên giao diện. Bấm "Làm mới ngay" để đồng bộ lại từ Firebase.`);
-      } finally {
-        toggleBtn.disabled = false;
-      }
+    function applyMod() {
+      state.gold = Number(document.getElementById('mGold').value) || 0;
+      state.ruby = Number(document.getElementById('mRuby').value) || 0;
+      state.cloud = Number(document.getElementById('mCloud').value) || 0;
+      state.bp = Number(document.getElementById('mBP').value) || 0;
+      state.mods.dmgMult = Number(document.getElementById('mDmgMult').value) || 1;
+      state.mods.god = document.getElementById('mGod').checked;
+      state.mods.auto = document.getElementById('mAuto').checked;
+      renderAll(); notify('Đã áp dụng Mod!');
+    }
+    function maxAllSquad() {
+      state.squad.forEach(s => s.lv = 150);
+      renderAll(); notify('Toàn đội đạt Lv.150!');
+    }
+    function nextStage() {
+      state.stage += 1; renderAll(); notify(`Đã chuyển sang Stage ${state.stage}`);
+    }
+    function resetSave() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      renderAll(); notify('Đã reset file save!');
     }
 
-    // Gắn sự kiện cho các nút bấm
-    sirenBtn.addEventListener("click", toggleSiren);
-    refreshBtn.addEventListener("click", () => fetchStatus(true));
-    toggleBtn.addEventListener("click", toggleStatus);
-    clearLogBtn.addEventListener("click", () => {
-      historyLogs = [];
-      renderHistory();
-    });
-
-    // Khởi chạy lần đầu và tự động lấy dữ liệu mỗi 2 giây
-    window.addEventListener("DOMContentLoaded", () => {
-      fetchStatus(false);
-      setInterval(() => fetchStatus(false), REFRESH_INTERVAL_MS);
-    });
+    renderAll();
   </script>
 </body>
 </html>
