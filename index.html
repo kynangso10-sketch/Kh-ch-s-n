@@ -3,225 +3,306 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>El Dorado — Full Button Logic + Mod</title>
+  <title>Giám sát trạng thái khách (ESP32 + Firebase)</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --yes: #16a34a;
+      --yes-bg: rgba(22, 163, 74, 0.16);
+      --no: #475569;
+      --no-bg: rgba(71, 85, 105, 0.25);
+      --err: #dc2626;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
     body {
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: #060e18;
-      display: flex; justify-content: center; align-items: center;
-      min-height: 100vh; overflow: hidden; color: #fff;
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
-    .stage {
-      position: relative; width: min(100vw, 1280px); aspect-ratio: 16 / 9;
-      background:
-        radial-gradient(circle at 50% 10%, rgba(110, 231, 255, 0.55) 0%, rgba(28, 126, 178, 0.2) 38%, transparent 70%),
-        linear-gradient(180deg, #0c3b5e 0%, #104e68 35%, #0c3b3d 68%, #071f24 100%);
-      overflow: hidden; border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     }
-    .topbar { position: relative; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
-    .back-title { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.6); cursor: pointer; }
-    .back-circle { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); background: rgba(0,0,0,0.35); display: grid; place-items: center; font-size: 18px; }
-    .resources { display: flex; align-items: center; gap: 8px; }
-    .res-pill { display: flex; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(8,26,44,0.9), rgba(4,14,26,0.95)); border: 1.5px solid #d9b86c; border-radius: 999px; padding: 3px 12px 3px 6px; font-weight: 700; font-size: 14px; min-width: 96px; justify-content: space-between; }
 
-    .screen { display: none; position: relative; width: 100%; height: calc(100% - 58px); z-index: 10; }
-    .screen.active { display: block; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
 
-    .footer-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; justify-content: center; align-items: center; gap: 12px; background: linear-gradient(180deg, transparent, rgba(4,18,22,0.9)); padding: 0 18px; z-index: 25; }
-    .f-btn { padding: 9px 22px; border-radius: 12px; font-weight: 800; font-size: 15px; border: 2px solid #e6ecf5; color: #fff; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
-    .f-blue { background: linear-gradient(180deg, #3567a8, #1a3b6e); }
-    .f-purple { background: linear-gradient(180deg, #8b5cf6, #5b21b6); border-color: #f4d06f; }
-    .f-dark { background: linear-gradient(180deg, #2d3e50, #16202a); }
-    .f-green { background: linear-gradient(180deg, #16a34a, #14532d); }
-    .f-small-pill { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1.5px solid rgba(255,255,255,0.5); background: rgba(0,0,0,0.45); color: #fff; cursor: pointer; }
-    .f-small-pill.active { background: #eab308; color: #1e1b08; border-color: #fff; }
-    .chat-fab { position: absolute; right: 16px; bottom: 14px; z-index: 30; background: #42b5f5; color: #fff; border: 0; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      word-break: break-all;
+    }
 
-    /* LẬP NHÓM */
-    .char-count { position: absolute; right: 18px; top: -4px; font-size: 14px; font-weight: 700; }
-    .top-slots { display: flex; justify-content: center; gap: 16px; padding-top: 12px; }
-    .shelf-bar { width: 68%; height: 10px; margin: -6px auto 12px; background: linear-gradient(180deg, #d7b26d, #8c652a); border-radius: 999px; border: 1px solid #fff2c2; }
-    .slot-box { width: 122px; height: 74px; border-radius: 10px; border: 3px solid #f5d678; background: linear-gradient(180deg, #b87e14, #6e4506); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; cursor: pointer; }
-    .slot-box.pink { border-color: #f9a8d4; background: linear-gradient(180deg, #db2777, #831843); }
-    .slot-box.selected { outline: 3px solid #38bdf8; transform: translateY(-3px); }
-    .slot-box .s-icon { font-size: 34px; }
-    .slot-box .s-cost { position: absolute; bottom: -10px; background: rgba(15,23,42,0.92); border: 1.5px solid #f5d678; border-radius: 999px; padding: 1px 10px; font-size: 11px; font-weight: 800; color: #ffe89e; }
+    .status-box {
+      border-radius: 16px;
+      padding: 28px 20px;
+      text-align: center;
+      background: var(--no-bg);
+      border: 2px solid var(--no);
+      transition: all 0.25s ease;
+    }
 
-    .cards-row { display: flex; justify-content: center; gap: 12px; padding: 4px 16px 0; flex-wrap: wrap; }
-    .hero-card { width: 182px; border-radius: 14px; border: 3px solid #f5d678; background: linear-gradient(180deg, #fff5c2 0%, #f3d27a 55%, #d6a43e 100%); color: #2b210d; padding: 8px; position: relative; cursor: pointer; transition: transform 0.15s; }
-    .hero-card.pink { border-color: #fbcfe8; background: linear-gradient(180deg, #fce7f3 0%, #f472b6 55%, #be185d 100%); color: #3b0724; }
-    .hero-card.inactive { opacity: 0.62; filter: grayscale(0.35); }
-    .act-badge { position: absolute; top: -8px; left: -6px; background: linear-gradient(180deg, #f97316, #c2410c); color: #fff; font-weight: 900; font-size: 11px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid #ffedd5; }
-    .act-badge.off { background: #475569; }
-    .lock-btn { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,0.45); color: #fff; border: 0; border-radius: 6px; padding: 2px 6px; font-size: 11px; cursor: pointer; }
-    .slot-num { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
-    .hc-stars { text-align: center; color: #7c3aed; font-size: 12px; margin-top: 2px; }
-    .hc-name { text-align: center; font-weight: 900; font-size: 14px; margin: 2px 0 4px; }
-    .hc-art-wrap { display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; height: 108px; }
-    .mini-gem { width: 24px; height: 24px; border-radius: 6px; font-size: 12px; display: grid; place-items: center; font-weight: 900; color: #fff; border: 1.5px solid rgba(255,255,255,0.8); margin: 5px auto; }
-    .g-a { background: #dc2626; } .g-b { background: #9333ea; } .g-c { background: #0284c7; }
-    .hc-sprite { font-size: 58px; text-align: center; }
-    .hc-stats { background: rgba(255,255,255,0.55); border-radius: 8px; padding: 5px 7px; font-size: 11px; font-weight: 700; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
-    .hc-max { background: #f59e0b; color: #fff; text-align: center; border-radius: 4px; font-size: 10px; }
-    .hc-val { text-align: right; }
+    .status-box.has-guest {
+      background: var(--yes-bg);
+      border-color: var(--yes);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
 
-    /* DRAW */
-    .draw-tabs { display: flex; gap: 6px; padding: 4px 20px 0; }
-    .d-tab { padding: 8px 26px; border-radius: 10px 10px 0 0; font-weight: 800; font-size: 15px; border: 2px solid #cbd5e1; border-bottom: 0; cursor: pointer; background: linear-gradient(180deg, #475569, #1e293b); color: #e2e8f0; }
-    .d-tab.active { background: linear-gradient(180deg, #fb7185, #be123c); color: #fff; border-color: #ffe4e6; }
-    .draw-line { height: 2px; background: rgba(255,255,255,0.45); margin: 0 18px 18px; }
-    .banner-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding: 0 28px; }
-    .draw-banner { border-radius: 18px; overflow: hidden; border: 3px solid #f5d678; display: flex; flex-direction: column; justify-content: space-between; height: 360px; cursor: pointer; transition: transform 0.16s; }
-    .draw-banner:hover { transform: translateY(-6px); }
-    .b-purple { background: linear-gradient(180deg, #d946ef 0%, #a855f7 55%, #7e22ce 100%); }
-    .b-gold { background: linear-gradient(180deg, #fef08a 0%, #facc15 60%, #ca8a04 100%); color: #422006; }
-    .b-coral { background: linear-gradient(180deg, #fb7185 0%, #f97316 55%, #dc2626 100%); }
-    .b-head { margin: 18px 14px 8px; padding: 7px 10px; border-radius: 999px; background: #450a0a; border: 2px solid #facc15; color: #fde68a; text-align: center; font-weight: 900; font-size: 16px; }
-    .b-sub { text-align: center; font-weight: 800; font-size: 15px; margin-bottom: 10px; }
-    .b-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 16px; }
-    .b-cell { aspect-ratio: 1; border-radius: 6px; background: rgba(45,10,60,0.55); border: 1.5px solid #f5d678; display: grid; place-items: center; font-size: 20px; }
-    .b-cost { background: rgba(245, 190, 66, 0.92); color: #2b1d07; font-weight: 900; font-size: 18px; text-align: center; padding: 10px; border-top: 2px solid #fff3c4; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
 
-    /* ITEM */
-    .item-layout { display: grid; grid-template-columns: 315px 1fr; gap: 16px; padding: 8px 20px 0; height: calc(100% - 70px); }
-    .hero-panel { border-radius: 14px; border: 3px solid #f5d678; background: linear-gradient(180deg, #fff3c4, #e6b850); color: #2b210d; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; }
-    .hp-top-nav { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 16px; }
-    .arrow-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #78350f; background: #fff; cursor: pointer; font-weight: 900; }
-    .equip-stage { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; margin: 8px 0; }
-    .eq-slot { width: 58px; height: 58px; border-radius: 10px; border: 2px solid #fef08a; background: linear-gradient(180deg, #b91c1c, #7f1d1d); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 18px; margin: 8px auto; cursor: pointer; }
-    .eq-slot.empty { background: rgba(0,0,0,0.28); border-style: dashed; color: #451a03; }
-    .eq-slot small { font-size: 9px; font-weight: 800; }
-    .eq-stats { background: rgba(255,255,255,0.62); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 800; }
-    .eq-stats .row { display: flex; justify-content: space-between; margin: 2px 0; }
-    .eq-ability { background: rgba(255,255,255,0.5); border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 800; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 8px;
+      vertical-align: middle;
+      background: var(--muted);
+    }
 
-    .inv-panel { display: flex; flex-direction: column; background: rgba(12, 22, 38, 0.78); border: 2px solid #f5d678; border-radius: 14px; overflow: hidden; }
-    .inv-tabs { display: flex; gap: 4px; padding: 6px 8px 0; background: rgba(0,0,0,0.28); }
-    .i-tab { padding: 6px 22px; border-radius: 8px 8px 0 0; border: 0; font-weight: 800; cursor: pointer; background: #1e293b; color: #cbd5e1; }
-    .i-tab.active { background: #f97316; color: #fff; }
-    .item-detail-bar { background: linear-gradient(180deg, #451a03, #271004); padding: 8px 14px; font-size: 12px; color: #fde68a; border-bottom: 1.5px solid #f5d678; min-height: 62px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .inv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 10px; overflow-y: auto; align-content: start; }
-    .inv-card { border-radius: 8px; border: 2px solid #f5d678; padding: 6px 4px; background: #1e293b; text-align: center; cursor: pointer; position: relative; font-size: 10px; }
-    .inv-card.sel { outline: 3px solid #38bdf8; }
-    .inv-card.grade-A { background: linear-gradient(180deg, #991b1b, #450a0a); }
-    .inv-card.grade-B { background: linear-gradient(180deg, #6b21a8, #3b0764); }
-    .inv-card.grade-C { background: linear-gradient(180deg, #075985, #082f49); }
-    .inv-card .gr { position: absolute; top: 2px; left: 4px; font-weight: 900; font-size: 12px; }
-    .inv-card .eq-tag { position: absolute; top: 2px; right: 2px; background: #16a34a; font-size: 9px; padding: 1px 4px; border-radius: 4px; font-weight: 800; }
-    .inv-card .ic { font-size: 24px; margin: 4px 0; }
+    .has-guest .dot {
+      background: #4ade80;
+      box-shadow: 0 0 14px #4ade80;
+    }
 
-    /* Modal / Popup */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(4,10,20,0.75); display: none; justify-content: center; align-items: center; z-index: 80; }
-    .modal-backdrop.open { display: flex; }
-    .modal { width: min(92vw, 680px); max-height: 82vh; overflow-y: auto; background: linear-gradient(180deg, #17263d, #0d1626); border: 2px solid #f0cb72; border-radius: 16px; padding: 18px; }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .btn { padding: 7px 12px; border-radius: 8px; border: 0; font-weight: 700; cursor: pointer; background: #2563eb; color: #fff; font-size: 12px; }
-    .btn.green { background: #16a34a; } .btn.gold { background: #d97706; } .btn.red { background: #dc2626; }
-    .hp-bar { height: 14px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 6px 0; }
-    .hp-fill { height: 100%; background: #22c55e; transition: width 0.2s; }
-    .hp-fill.enemy { background: #ef4444; }
-    .chat-box { height: 220px; overflow-y: auto; background: #070d17; border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 13px; }
+    .status-text {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
 
-    /* Mod Menu */
-    .mod-toggle { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); z-index: 90; padding: 9px 11px; border-radius: 10px; border: 1.5px solid #f0cb72; background: rgba(15,23,42,0.92); color: #ffe38f; font-weight: 800; cursor: pointer; font-size: 12px; }
-    .mod-panel { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); z-index: 95; width: 245px; padding: 14px; border-radius: 12px; background: rgba(15,23,42,0.97); border: 1.5px solid #f0cb72; font-size: 12px; }
-    .mod-panel.hidden { display: none; }
-    .mod-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
-    .mod-row input { padding: 5px 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    .raw-value {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
 
-    #toast { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(10,20,36,0.95); color: #ffe89e; padding: 6px 18px; border-radius: 999px; border: 1.5px solid #f5d678; font-size: 13px; font-weight: 800; opacity: 0; transition: opacity 0.2s; z-index: 120; pointer-events: none; }
-    #toast.show { opacity: 1; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1 1 auto;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: transparent;
+    }
+
+    .meta {
+      margin-top: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .error {
+      margin-top: 12px;
+      color: #fca5a5;
+      background: rgba(220, 38, 38, 0.15);
+      border: 1px solid rgba(220, 38, 38, 0.4);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      display: none;
+    }
   </style>
 </head>
 <body>
-  <div class="stage">
-    <div class="topbar">
-      <div class="back-title" onclick="goScreen('team')">
-        <div class="back-circle">‹</div>
-        <span id="pageTitle">Lập nhóm</span>
+  <div class="card">
+    <h1>Thông báo khách vào</h1>
+    <p class="subtitle" id="endpointText"></p>
+
+    <div class="status-box" id="statusBox">
+      <div class="status-text">
+        <span class="dot"></span>
+        <span id="statusText">Đang tải...</span>
       </div>
-      <div class="resources">
-        <div class="res-pill"><span>🌈</span><span id="rCrystal">5,895</span></div>
-        <div class="res-pill"><span>🟣</span><span id="rCloud">176</span></div>
-        <div class="res-pill"><span>🪙</span><span id="rGold">27,064,742</span></div>
-        <div class="res-pill"><span>💎</span><span id="rRuby">6</span></div>
-        <div class="res-pill"><span>💰</span><span id="rBP">1,022</span></div>
-      </div>
+      <div class="raw-value" id="rawValue">Giá trị: --</div>
     </div>
 
-    <!-- 1. LẬP NHÓM -->
-    <section class="screen active" id="screen-team">
-      <div class="char-count" id="charCount">My Characters : 5/33</div>
-      <div class="top-slots" id="topSlots"></div>
-      <div class="shelf-bar"></div>
-      <div class="cards-row" id="heroCards"></div>
-      <div class="footer-bar">
-        <button class="f-small-pill" id="filterLow" onclick="toggleStarFilter('low')">Moving 1-4 star</button>
-        <button class="f-btn f-blue" onclick="undoSquad()">Quay lại</button>
-        <button class="f-btn f-purple" onclick="goScreen('draw-char')">🃏 Draw</button>
-        <button class="f-btn f-green" onclick="openBattle()">Bắt đầu trò chơi</button>
-        <button class="f-small-pill active" id="filterHigh" onclick="toggleStarFilter('high')">Moving 5-7 star</button>
-      </div>
-    </section>
+    <div class="controls">
+      <button id="soundBtn" class="active" type="button">Âm thanh: BẬT</button>
+      <button id="testSoundBtn" type="button">Nghe thử</button>
+      <button id="refreshBtn" type="button">Cập nhật ngay</button>
+    </div>
 
-    <!-- 2. DRAW NHÂN VẬT -->
-    <section class="screen" id="screen-draw-char">
-      <div class="draw-tabs">
-        <button class="d-tab active" onclick="goScreen('draw-char')">🐧 Nhân vật</button>
-        <button class="d-tab" onclick="openRosterModal()">🛡️ Heroes</button>
-        <button class="d-tab" onclick="goScreen('draw-item')">📦 Item</button>
-      </div>
-      <div class="draw-line"></div>
-      <div class="banner-row">
-        <div class="draw-banner b-purple" onclick="gachaChar('SELECTION','ruby',100,1,[4,7])"><div><div class="b-head">SELECTION</div><div class="b-sub">4 sao đến 7 sao</div><div class="b-grid" id="bg1"></div></div><div class="b-cost">💎 100</div></div>
-        <div class="draw-banner b-purple" onclick="gachaChar('SELECTION PLUS','ruby',500,6,[4,7])"><div><div class="b-head">SELECTION PLUS</div><div class="b-sub">(4 sao đến 7 sao) x 6</div><div class="b-grid" id="bg2"></div></div><div class="b-cost">💎 500</div></div>
-        <div class="draw-banner b-gold" onclick="gachaChar('LEGEND','cloud',30,1,[5,8])"><div><div class="b-head">LEGEND</div><div class="b-sub">5 sao đến 8 sao</div><div class="b-grid" id="bg3"></div></div><div class="b-cost">🟣 30</div></div>
-        <div class="draw-banner b-gold" onclick="gachaChar('LEGEND PLUS','cloud',150,6,[5,8])"><div><div class="b-head">LEGEND PLUS</div><div class="b-sub">(5 sao đến 8 sao) x 6</div><div class="b-grid" id="bg4"></div></div><div class="b-cost">🟣 150</div></div>
-      </div>
-      <div class="footer-bar">
-        <button class="f-btn f-blue" onclick="goScreen('team')">Quay lại</button>
-        <button class="f-btn f-purple" onclick="goScreen('team')">⚔️ Lập nhóm</button>
-        <button class="f-btn f-dark" onclick="goScreen('item')">🎒 Kho Item</button>
-      </div>
-    </section>
+    <div class="meta">
+      <span id="lastUpdate">Cập nhật: --</span>
+      <span id="pollInfo">Chu kỳ: 2s</span>
+    </div>
 
-    <!-- 3. DRAW ITEM -->
-    <section class="screen" id="screen-draw-item">
-      <div class="draw-tabs">
-        <button class="d-tab" onclick="goScreen('draw-char')">🐧 Nhân vật</button>
-        <button class="d-tab" onclick="openRosterModal()">🛡️ Heroes</button>
-        <button class="d-tab active" onclick="goScreen('draw-item')">📦 Item</button>
-      </div>
-      <div class="draw-line"></div>
-      <div class="banner-row">
-        <div class="draw-banner b-coral" onclick="gachaItem(['Sword','Wings'],50,1)"><div><div class="b-head">E ~ C grade</div><div class="b-sub">Sword, Wings gacha</div><div style="text-align:center;font-size:48px;margin-top:34px;">🗡️<br/>🪽</div></div><div class="b-cost">💎 50</div></div>
-        <div class="draw-banner b-coral" onclick="gachaItem(['Shield','Clock'],50,1)"><div><div class="b-head">E ~ C grade</div><div class="b-sub">Shield, Clock gacha</div><div style="text-align:center;font-size:48px;margin-top:34px;">🛡️<br/>⏱️</div></div><div class="b-cost">💎 50</div></div>
-        <div class="draw-banner b-coral" onclick="gachaItem(['Sword','Wings'],300,6)"><div><div class="b-head">(E ~ C grade) x 6</div><div class="b-sub">Sword, Wings gacha</div><div style="text-align:center;font-size:48px;margin-top:34px;">🗡️ 🪽</div></div><div class="b-cost">💎 300</div></div>
-        <div class="draw-banner b-coral" onclick="gachaItem(['Shield','Clock'],300,6)"><div><div class="b-head">(E ~ C grade) x 6</div><div class="b-sub">Shield, Clock gacha</div><div style="text-align:center;font-size:48px;margin-top:34px;">🛡️ ⏱️</div></div><div class="b-cost">💎 300</div></div>
-      </div>
-      <div class="footer-bar">
-        <button class="f-btn f-blue" onclick="goScreen('team')">Quay lại</button>
-        <button class="f-btn f-purple" onclick="goScreen('team')">⚔️ Lập nhóm</button>
-        <button class="f-btn f-dark" onclick="goScreen('item')">🎒 Kho Item</button>
-      </div>
-    </section>
+    <div class="error" id="errorBox"></div>
+  </div>
 
-    <!-- 4. ITEM -->
-    <section class="screen" id="screen-item">
-      <div class="item-layout">
-        <div class="hero-panel">
-          <div>
-            <div class="hp-top-nav">
-              <button class="arrow-btn" onclick="switchItemHero(-1)">‹</button>
-              <span id="eqHeroName">Flame Cavalier</span>
-              <button class="arrow-btn" onclick="switchItemHero(1)">›</button>
-            </div>
-            <div class="equip-stage">
-              <div>
-                <div class="eq-slot" id="slot-Clock" onclick="unequipPart('Clock')">⏱️<small>Clock</small></div>
-                <div class="eq-slot" id="slot-Shield" onclick="unequipPart('Shield')">🛡️<small>Shield</small></div>
-              </div>
-              <div style="font-size:74px;text-align:center" id="eqHeroSprite">🏇</div>
-              <div>
-                <div class="eq-slot" id="slot-Sword" onclick="unequipPart
+  <script>
+    // Lưu ý: Firebase Realtime Database REST API dùng đuôi .json (bạn viết .jison nên sửa lại thành .json)
+    const DATABASE_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json";
+    const POLL_INTERVAL_MS = 2000;
+
+    const endpointText = document.getElementById("endpointText");
+    const statusBox = document.getElementById("statusBox");
+    const statusText = document.getElementById("statusText");
+    const rawValue = document.getElementById("rawValue");
+    const lastUpdate = document.getElementById("lastUpdate");
+    const errorBox = document.getElementById("errorBox");
+    const soundBtn = document.getElementById("soundBtn");
+    const testSoundBtn = document.getElementById("testSoundBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    endpointText.textContent = DATABASE_URL;
+
+    let soundEnabled = true;
+    let previousState = null; // null | boolean
+    let audioCtx = null;
+
+    // Tạo âm thanh thông báo bằng Web Audio API (không cần file mp3 ngoài)
+    function playChime(type = "guest") {
+      if (!soundEnabled) return;
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+
+      const now = audioCtx.currentTime;
+      const notes = type === "guest" ? [659.25, 880, 1046.5] : [523.25, 392];
+
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.32);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.34);
+      });
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    }
+
+    function renderState(hasGuest, raw) {
+      statusBox.classList.toggle("has-guest", hasGuest);
+      statusText.textContent = hasGuest ? "Có khách" : "Không có khách";
+      rawValue.textContent = `Giá trị: ${String(raw)}`;
+      lastUpdate.textContent = `Cập nhật: ${new Date().toLocaleTimeString("vi-VN")}`;
+    }
+
+    async function fetchNutStatus() {
+      try {
+        // Thêm timestamp để tránh cache trình duyệt
+        const url = `${DATABASE_URL}?t=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} - ${res.statusText}`);
+        }
+
+        const data = await res.json();
+        clearError();
+
+        // Chấp nhận boolean true/false hoặc chuỗi "true"/"false" nếu có
+        const hasGuest = data === true || String(data).toLowerCase() === "true";
+
+        renderState(hasGuest, data);
+
+        // Chỉ phát âm thanh khi trạng thái thay đổi (và không phát ở lần tải đầu nếu bạn muốn)
+        if (previousState !== null && previousState !== hasGuest) {
+          playChime(hasGuest ? "guest" : "left");
+        }
+        previousState = hasGuest;
+      } catch (err) {
+        showError(`Không lấy được dữ liệu: ${err.message}`);
+      }
+    }
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = `Âm thanh: ${soundEnabled ? "BẬT" : "TẮT"}`;
+      soundBtn.classList.toggle("active", soundEnabled);
+      if (soundEnabled && audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    });
+
+    testSoundBtn.addEventListener("click", () => {
+      const prev = soundEnabled;
+      soundEnabled = true;
+      playChime("guest");
+      soundEnabled = prev;
+    });
+
+    refreshBtn.addEventListener("click", fetchNutStatus);
+
+    // Chạy ngay và lặp lại định kỳ
+    fetchNutStatus();
+    setInterval(fetchNutStatus, POLL_INTERVAL_MS);
+  </script>
+</body>
+</html>
