@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Điều Khiển Cổng & Cảm Biến Xe (Firebase)</title>
+  <title>ESP32 Gate & Vehicle Monitor</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -14,6 +14,7 @@
       --red: #ef4444;
       --blue: #3b82f6;
       --amber: #f59e0b;
+      --border: #334155;
     }
 
     * {
@@ -24,105 +25,108 @@
     }
 
     body {
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      background: var(--bg);
       color: var(--text);
+      min-height: 100vh;
       display: flex;
-      align-items: center;
       justify-content: center;
+      align-items: center;
       padding: 20px;
     }
 
     .container {
       width: 100%;
-      max-width: 460px;
+      max-width: 560px;
       background: var(--card);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 20px;
-      padding: 28px 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
     }
 
-    h1 {
-      font-size: 1.35rem;
-      text-align: center;
-      margin-bottom: 6px;
-    }
-
-    .subtitle {
-      text-align: center;
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 22px;
-      word-break: break-all;
-    }
-
-    .status-box {
-      border-radius: 16px;
-      padding: 22px;
-      text-align: center;
-      background: rgba(15, 23, 42, 0.65);
-      border: 2px solid rgba(148, 163, 184, 0.25);
-      transition: all 0.25s ease;
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
       margin-bottom: 20px;
     }
 
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .sound-btn {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+
+    .sound-btn.active {
+      border-color: var(--green);
+      color: #86efac;
+    }
+
+    .status-box {
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      margin-bottom: 20px;
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+
     .status-box.has-car {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .status-box.no-car {
       border-color: var(--green);
       background: rgba(34, 197, 94, 0.12);
     }
 
-    .status-box.no-car {
-      border-color: var(--red);
-      background: rgba(239, 68, 68, 0.12);
-    }
-
     .status-label {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .status-text {
-      font-size: 1.65rem;
-      font-weight: 700;
-    }
-
-    .has-car .status-text { color: #4ade80; }
-    .no-car .status-text { color: #f87171; }
-
-    .raw-value {
-      margin-top: 8px;
       font-size: 0.85rem;
       color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .status-value {
+      font-size: 1.6rem;
+      font-weight: 800;
     }
 
     .controls {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
-    button {
+    button.ctrl {
+      padding: 15px 16px;
       border: none;
       border-radius: 12px;
-      padding: 14px 16px;
       font-size: 1rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      color: white;
+      color: #fff;
       transition: transform 0.1s ease, opacity 0.2s ease;
     }
 
-    button:active {
-      transform: scale(0.97);
+    button.ctrl:active {
+      transform: scale(0.98);
     }
 
-    button:disabled {
-      opacity: 0.55;
+    button.ctrl:disabled {
+      opacity: 0.6;
       cursor: not-allowed;
     }
 
@@ -131,157 +135,204 @@
     }
 
     .btn-close {
-      background: #475569;
-    }
-
-    .btn-sound {
-      width: 100%;
-      background: rgba(245, 158, 11, 0.18);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      margin-bottom: 16px;
+      background: var(--red);
     }
 
     .meta {
       display: flex;
       justify-content: space-between;
-      font-size: 0.8rem;
+      font-size: 0.85rem;
       color: var(--muted);
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .log {
-      margin-top: 14px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      max-height: 160px;
+      overflow-y: auto;
       font-size: 0.82rem;
+      line-height: 1.5;
       color: #cbd5e1;
-      background: rgba(15, 23, 42, 0.6);
-      border-radius: 10px;
-      padding: 10px 12px;
-      min-height: 40px;
-      line-height: 1.4;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Hệ Thống Cổng & Cảm Biến Xe</h1>
-    <div class="subtitle">https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json</div>
+    <div class="header">
+      <h1>Hệ thống giám sát xe & điều khiển cổng</h1>
+      <button id="soundToggle" class="sound-btn" type="button">Bật âm thanh</button>
+    </div>
 
     <div id="statusBox" class="status-box">
-      <div class="status-label">Trạng thái cảm biến</div>
-      <div id="statusText" class="status-text">Đang tải...</div>
-      <div id="rawValue" class="raw-value">Giá trị: --</div>
+      <div class="status-label">Trạng thái cảm biến (nut.json)</div>
+      <div id="statusText" class="status-value">Đang tải...</div>
     </div>
 
     <div class="controls">
-      <button id="btnOpen" class="btn-open" onclick="sendGateCommand(1)">Mở cổng (1)</button>
-      <button id="btnClose" class="btn-close" onclick="sendGateCommand(0)">Đóng cổng (0)</button>
+      <button id="openGateBtn" class="ctrl btn-open" type="button">Mở cổng (1)</button>
+      <button id="closeGateBtn" class="ctrl btn-close" type="button">Đóng cổng (0)</button>
     </div>
-
-    <button id="btnSound" class="btn-sound" onclick="enableSound()">
-      🔔 Bật / Kiểm tra âm thanh chuông
-    </button>
 
     <div class="meta">
-      <span id="connStatus">Kết nối: --</span>
-      <span id="lastUpdate">Cập nhật: --</span>
+      <span id="motorState">Motor: --</span>
+      <span id="lastSync">Cập nhật: --</span>
     </div>
 
-    <div id="logBox" class="log">Sẵn sàng...</div>
+    <div id="log" class="log">Sẵn sàng kết nối Firebase...</div>
   </div>
 
   <script>
-    const DB_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json";
-    const POLL_INTERVAL_MS = 1500;
+    const NUT_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json";
+    const MOTOR_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/motor.json";
+    const POLL_INTERVAL = 1500;
+
+    const statusBox = document.getElementById("statusBox");
+    const statusText = document.getElementById("statusText");
+    const motorState = document.getElementById("motorState");
+    const lastSync = document.getElementById("lastSync");
+    const openGateBtn = document.getElementById("openGateBtn");
+    const closeGateBtn = document.getElementById("closeGateBtn");
+    const soundToggle = document.getElementById("soundToggle");
+    const logEl = document.getElementById("log");
 
     let audioCtx = null;
     let soundEnabled = false;
-    let previousCarState = null; // null = lần đầu, true/false = trạng thái trước
+    let previousNutState = null;
 
-    function initAudioContext() {
+    function addLog(message) {
+      const now = new Date().toLocaleTimeString("vi-VN");
+      const line = document.createElement("div");
+      line.textContent = `[${now}] ${message}`;
+      logEl.prepend(line);
+    }
+
+    function ensureAudioContext() {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextClass();
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
       }
-      if (audioCtx.state === "suspended") {
+      if (audioCtx && audioCtx.state === "suspended") {
         audioCtx.resume();
       }
     }
 
-    function enableSound() {
-      initAudioContext();
-      soundEnabled = true;
-      playBell("both");
-      setLog("Đã bật âm thanh chuông thông báo.");
-    }
-
-    // Tạo hiệu ứng chuông bằng Web Audio API (không cần file mp3 ngoài)
-    function playBell(type = "car") {
-      if (!soundEnabled && type !== "both") return;
-      initAudioContext();
+    // Hiệu ứng âm thanh chuông thông báo bằng Web Audio API (không cần file mp3 ngoài)
+    function playChime(type = "sensor") {
+      if (!soundEnabled) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
 
       const now = audioCtx.currentTime;
-      const notes = type === "car"
-        ? [880, 1174.66]       // Chuông đôi khi có xe
-        : type === "no-car"
-          ? [659.25]            // 1 tiếng nhẹ khi hết xe
-          : [880, 1174.66, 880];
+      const notes = type === "motor" ? [659.25, 880] : [523.25, 783.99, 1046.5];
 
       notes.forEach((freq, idx) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
 
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+        osc.frequency.setValueAtTime(freq, now + idx * 0.12);
 
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
-        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.16 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.45);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.12 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.45);
 
         osc.connect(gain);
         gain.connect(audioCtx.destination);
 
-        osc.start(now + idx * 0.16);
-        osc.stop(now + idx * 0.16 + 0.48);
+        osc.start(now + idx * 0.12);
+        osc.stop(now + idx * 0.12 + 0.48);
       });
     }
 
-    function setLog(msg) {
-      const time = new Date().toLocaleTimeString("vi-VN");
-      document.getElementById("logBox").textContent = `[${time}] ${msg}`;
-    }
-
-    function parseBooleanState(data) {
-      if (typeof data === "boolean") return data;
-      if (typeof data === "number") return data === 1;
-      if (typeof data === "string") {
-        const normalized = data.trim().toLowerCase();
-        if (normalized === "true" || normalized === "1") return true;
-        if (normalized === "false" || normalized === "0") return false;
-      }
-      // Nếu Firebase trả về object như { xe: true } hoặc { trangThai: false }
-      if (data && typeof data === "object") {
-        const firstVal = Object.values(data)[0];
-        return parseBooleanState(firstVal);
-      }
-      return null;
-    }
-
-    function renderCarStatus(hasCar, rawData) {
-      const box = document.getElementById("statusBox");
-      const text = document.getElementById("statusText");
-      const raw = document.getElementById("rawValue");
-
-      box.classList.remove("has-car", "no-car");
-
-      if (hasCar === true) {
-        box.classList.add("has-car");
-        text.textContent = "🚗 Có xe";
-      } else if (hasCar === false) {
-        box.classList.add("no-car");
-        text.textContent = "🅿️ Không có xe";
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) {
+        ensureAudioContext();
+        soundToggle.textContent = "Tắt âm thanh";
+        soundToggle.classList.add("active");
+        playChime("motor");
+        addLog("Đã bật âm thanh chuông thông báo.");
       } else {
-        text.textContent
+        soundToggle.textContent = "Bật âm thanh";
+        soundToggle.classList.remove("active");
+        addLog("Đã tắt âm thanh chuông thông báo.");
+      }
+    });
+
+    function renderNutStatus(value) {
+      const hasCar = value === true || value === "true" || value === 1;
+      statusBox.classList.remove("has-car", "no-car");
+
+      if (value === null || value === undefined) {
+        statusText.textContent = "Không có dữ liệu";
+        return;
+      }
+
+      if (hasCar) {
+        statusBox.classList.add("has-car");
+        statusText.textContent = "CÓ XE";
+      } else {
+        statusBox.classList.add("no-car");
+        statusText.textContent = "KHÔNG CÓ XE";
+      }
+    }
+
+    async function fetchNutStatus() {
+      try {
+        const res = await fetch(NUT_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const normalized = data === true || data === "true" || data === 1;
+        renderNutStatus(normalized);
+
+        if (previousNutState !== null && previousNutState !== normalized) {
+          playChime("sensor");
+          addLog(`Cảm biến đổi trạng thái: ${normalized ? "Có xe" : "Không có xe"}`);
+        }
+        previousNutState = normalized;
+        lastSync.textContent = `Cập nhật: ${new Date().toLocaleTimeString("vi-VN")}`;
+      } catch (err) {
+        statusText.textContent = "Lỗi kết nối";
+        addLog(`Lỗi đọc nut.json: ${err.message}`);
+      }
+    }
+
+    async function setMotorValue(value) {
+      openGateBtn.disabled = true;
+      closeGateBtn.disabled = true;
+      try {
+        const res = await fetch(MOTOR_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(value)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const result = await res.json();
+
+        motorState.textContent = `Motor: ${result} (${result === 1 ? "Đang mở cổng" : "Đang đóng cổng"})`;
+        playChime("motor");
+        addLog(`Đã gửi PUT motor.json = ${result} (${result === 1 ? "Mở cổng" : "Đóng cổng"})`);
+      } catch (err) {
+        addLog(`Lỗi gửi motor.json: ${err.message}`);
+      } finally {
+        openGateBtn.disabled = false;
+        closeGateBtn.disabled = false;
+      }
+    }
+
+    openGateBtn.addEventListener("click", () => setMotorValue(1));
+    closeGateBtn.addEventListener("click", () => setMotorValue(0));
+
+    fetchNutStatus();
+    setInterval(fetchNutStatus, POLL_INTERVAL);
+  </script>
+</body>
+</html>
