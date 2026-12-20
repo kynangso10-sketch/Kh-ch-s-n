@@ -284,3 +284,94 @@
         logList.innerHTML = "";
         hasLogged = true;
       }
+      const li = document.createElement("li");
+      li.innerHTML = `<span>${message}</span><span>${formatTime()}</span>`;
+      logList.prepend(li);
+      while (logList.children.length > 20) {
+        logList.removeChild(logList.lastChild);
+      }
+    }
+
+    function parseBoolean(data) {
+      if (typeof data === "boolean") return data;
+      if (typeof data === "string") return data.trim().toLowerCase() === "true";
+      if (typeof data === "number") return data === 1;
+      return null;
+    }
+
+    function renderState(hasCar, raw) {
+      rawVal.textContent = String(raw);
+      lastUpdate.textContent = formatTime();
+
+      statusBox.classList.remove("has-car", "no-car");
+
+      if (hasCar === true) {
+        statusBox.classList.add("has-car");
+        statusIcon.textContent = "🚗";
+        statusText.textContent = "CÓ XE";
+      } else if (hasCar === false) {
+        statusBox.classList.add("no-car");
+        statusIcon.textContent = "✅";
+        statusText.textContent = "KHÔNG CÓ XE";
+      } else {
+        statusIcon.textContent = "⚠️";
+        statusText.textContent = "Dữ liệu không hợp lệ";
+      }
+    }
+
+    async function fetchNutStatus() {
+      try {
+        // Thêm timestamp để tránh cache trình duyệt
+        const res = await fetch(`${DB_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        const hasCar = parseBoolean(data);
+
+        connDot.style.background = "var(--ok)";
+        connText.textContent = "Đã kết nối";
+
+        renderState(hasCar, data);
+
+        if (hasCar !== null && previousState !== null && hasCar !== previousState) {
+          if (hasCar) {
+            addLog("🔴 Phát hiện CÓ XE");
+            playBell("alert");
+          } else {
+            addLog("🟢 Xe đã rời đi (KHÔNG CÓ XE)");
+            playBell("clear");
+          }
+        } else if (hasCar !== null && previousState === null) {
+          addLog(hasCar ? "Trạng thái ban đầu: CÓ XE" : "Trạng thái ban đầu: KHÔNG CÓ XE");
+        }
+
+        if (hasCar !== null) {
+          previousState = hasCar;
+        }
+      } catch (err) {
+        connDot.style.background = "var(--alert)";
+        connText.textContent = "Lỗi kết nối";
+        statusText.textContent = "Không đọc được dữ liệu";
+        rawVal.textContent = err.message;
+      }
+    }
+
+    toggleSoundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) ensureAudioContext();
+      toggleSoundBtn.textContent = soundEnabled ? "🔔 Chuông: BẬT" : "🔕 Chuông: TẮT";
+      toggleSoundBtn.classList.toggle("sound-off", !soundEnabled);
+    });
+
+    testBellBtn.addEventListener("click", () => {
+      const prev = soundEnabled;
+      soundEnabled = true;
+      playBell("alert");
+      soundEnabled = prev;
+    });
+
+    fetchNutStatus();
+    setInterval(fetchNutStatus, POLL_INTERVAL_MS);
+  </script>
+</body>
+</html>
