@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Giám sát trạng thái xe (Firebase)</title>
+  <title>Điều Khiển Cổng & Cảm Biến Xe (Firebase)</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --ok: #22c55e;
-      --alert: #ef4444;
-      --warn: #f59e0b;
-      --border: rgba(255, 255, 255, 0.08);
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
 
     body {
@@ -30,209 +30,178 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 20px;
     }
 
-    .app {
+    .container {
       width: 100%;
-      max-width: 520px;
+      max-width: 460px;
       background: var(--card);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
 
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 24px;
+    h1 {
+      font-size: 1.35rem;
+      text-align: center;
+      margin-bottom: 6px;
     }
 
-    .header h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-    }
-
-    .conn {
-      font-size: 0.82rem;
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
       color: var(--muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--warn);
+      margin-bottom: 22px;
+      word-break: break-all;
     }
 
     .status-box {
       border-radius: 16px;
-      padding: 32px 20px;
+      padding: 22px;
       text-align: center;
-      border: 2px solid var(--border);
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.65);
+      border: 2px solid rgba(148, 163, 184, 0.25);
       transition: all 0.25s ease;
       margin-bottom: 20px;
     }
 
     .status-box.has-car {
-      border-color: rgba(239, 68, 68, 0.65);
-      background: rgba(239, 68, 68, 0.14);
-      animation: pulseAlert 1.4s ease-in-out infinite;
-    }
-
-    .status-box.no-car {
-      border-color: rgba(34, 197, 94, 0.55);
+      border-color: var(--green);
       background: rgba(34, 197, 94, 0.12);
     }
 
-    @keyframes pulseAlert {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
-      50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    .status-box.no-car {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.12);
     }
 
-    .icon {
-      font-size: 3.2rem;
-      line-height: 1;
-      margin-bottom: 12px;
+    .status-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
     }
 
     .status-text {
-      font-size: 1.8rem;
-      font-weight: 800;
-      letter-spacing: 0.3px;
+      font-size: 1.65rem;
+      font-weight: 700;
     }
+
+    .has-car .status-text { color: #4ade80; }
+    .no-car .status-text { color: #f87171; }
 
     .raw-value {
       margin-top: 8px;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       color: var(--muted);
     }
 
     .controls {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 20px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
     button {
-      cursor: pointer;
-      border: 1px solid var(--border);
+      border: none;
       border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 0.92rem;
+      padding: 14px 16px;
+      font-size: 1rem;
       font-weight: 600;
-      color: var(--text);
-      background: #334155;
-      transition: transform 0.1s ease, background 0.2s ease;
+      cursor: pointer;
+      color: white;
+      transition: transform 0.1s ease, opacity 0.2s ease;
     }
 
-    button:hover { background: #475569; }
-    button:active { transform: scale(0.98); }
+    button:active {
+      transform: scale(0.97);
+    }
 
-    button.sound-off {
-      background: rgba(245, 158, 11, 0.2);
-      border-color: rgba(245, 158, 11, 0.5);
-      color: #fde68a;
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-open {
+      background: var(--blue);
+    }
+
+    .btn-close {
+      background: #475569;
+    }
+
+    .btn-sound {
+      width: 100%;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
     }
 
     .meta {
       display: flex;
       justify-content: space-between;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       color: var(--muted);
-      margin-bottom: 14px;
-    }
-
-    .log-title {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .log {
-      max-height: 160px;
-      overflow-y: auto;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 10px;
       padding: 10px 12px;
-      font-size: 0.84rem;
-      list-style: none;
+      min-height: 40px;
+      line-height: 1.4;
     }
-
-    .log li {
-      padding: 5px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .log li:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
-  <main class="app">
-    <div class="header">
-      <h1>Cảnh báo phát hiện xe</h1>
-      <div class="conn">
-        <span class="dot" id="connDot"></span>
-        <span id="connText">Đang kết nối...</span>
-      </div>
-    </div>
+  <div class="container">
+    <h1>Hệ Thống Cổng & Cảm Biến Xe</h1>
+    <div class="subtitle">https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json</div>
 
-    <section class="status-box" id="statusBox">
-      <div class="icon" id="statusIcon">⏳</div>
-      <div class="status-text" id="statusText">Đang tải dữ liệu...</div>
-      <div class="raw-value">Giá trị <code>nut.json</code>: <strong id="rawVal">--</strong></div>
-    </section>
+    <div id="statusBox" class="status-box">
+      <div class="status-label">Trạng thái cảm biến</div>
+      <div id="statusText" class="status-text">Đang tải...</div>
+      <div id="rawValue" class="raw-value">Giá trị: --</div>
+    </div>
 
     <div class="controls">
-      <button type="button" id="toggleSoundBtn">🔔 Chuông: BẬT</button>
-      <button type="button" id="testBellBtn">▶️ Nghe thử chuông</button>
+      <button id="btnOpen" class="btn-open" onclick="sendGateCommand(1)">Mở cổng (1)</button>
+      <button id="btnClose" class="btn-close" onclick="sendGateCommand(0)">Đóng cổng (0)</button>
     </div>
+
+    <button id="btnSound" class="btn-sound" onclick="enableSound()">
+      🔔 Bật / Kiểm tra âm thanh chuông
+    </button>
 
     <div class="meta">
-      <span>Chu kỳ: 2 giây</span>
-      <span>Cập nhật: <strong id="lastUpdate">--</strong></span>
+      <span id="connStatus">Kết nối: --</span>
+      <span id="lastUpdate">Cập nhật: --</span>
     </div>
 
-    <div class="log-title">Nhật ký thay đổi</div>
-    <ul class="log" id="logList">
-      <li><span>Chưa có thay đổi</span><span>--</span></li>
-    </ul>
-  </main>
+    <div id="logBox" class="log">Sẵn sàng...</div>
+  </div>
 
   <script>
     const DB_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json";
-    const POLL_INTERVAL_MS = 2000;
+    const POLL_INTERVAL_MS = 1500;
 
-    const statusBox = document.getElementById("statusBox");
-    const statusIcon = document.getElementById("statusIcon");
-    const statusText = document.getElementById("statusText");
-    const rawVal = document.getElementById("rawVal");
-    const lastUpdate = document.getElementById("lastUpdate");
-    const connDot = document.getElementById("connDot");
-    const connText = document.getElementById("connText");
-    const logList = document.getElementById("logList");
-    const toggleSoundBtn = document.getElementById("toggleSoundBtn");
-    const testBellBtn = document.getElementById("testBellBtn");
-
-    let soundEnabled = true;
-    let previousState = null;
     let audioCtx = null;
-    let hasLogged = false;
+    let soundEnabled = false;
+    let previousCarState = null; // null = lần đầu, true/false = trạng thái trước
 
-    function ensureAudioContext() {
+    function initAudioContext() {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContextClass();
@@ -242,136 +211,77 @@
       }
     }
 
-    // Hiệu ứng âm thanh chuông thông báo bằng Web Audio API
-    function playBell(type = "alert") {
-      if (!soundEnabled) return;
-      try {
-        ensureAudioContext();
-        const now = audioCtx.currentTime;
-
-        const notes = type === "alert"
-          ? [880, 1174.66, 880] // Chuông cảnh báo có xe
-          : [659.25, 523.25];    // Chuông nhẹ khi hết xe
-
-        notes.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-
-          gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
-          gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.16 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.45);
-
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-
-          osc.start(now + idx * 0.16);
-          osc.stop(now + idx * 0.16 + 0.48);
-        });
-      } catch (err) {
-        console.warn("Không thể phát âm thanh:", err);
-      }
+    function enableSound() {
+      initAudioContext();
+      soundEnabled = true;
+      playBell("both");
+      setLog("Đã bật âm thanh chuông thông báo.");
     }
 
-    function formatTime(date = new Date()) {
-      return date.toLocaleTimeString("vi-VN", { hour12: false });
+    // Tạo hiệu ứng chuông bằng Web Audio API (không cần file mp3 ngoài)
+    function playBell(type = "car") {
+      if (!soundEnabled && type !== "both") return;
+      initAudioContext();
+
+      const now = audioCtx.currentTime;
+      const notes = type === "car"
+        ? [880, 1174.66]       // Chuông đôi khi có xe
+        : type === "no-car"
+          ? [659.25]            // 1 tiếng nhẹ khi hết xe
+          : [880, 1174.66, 880];
+
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.16 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.45);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now + idx * 0.16);
+        osc.stop(now + idx * 0.16 + 0.48);
+      });
     }
 
-    function addLog(message) {
-      if (!hasLogged) {
-        logList.innerHTML = "";
-        hasLogged = true;
-      }
-      const li = document.createElement("li");
-      li.innerHTML = `<span>${message}</span><span>${formatTime()}</span>`;
-      logList.prepend(li);
-      while (logList.children.length > 20) {
-        logList.removeChild(logList.lastChild);
-      }
+    function setLog(msg) {
+      const time = new Date().toLocaleTimeString("vi-VN");
+      document.getElementById("logBox").textContent = `[${time}] ${msg}`;
     }
 
-    function parseBoolean(data) {
+    function parseBooleanState(data) {
       if (typeof data === "boolean") return data;
-      if (typeof data === "string") return data.trim().toLowerCase() === "true";
       if (typeof data === "number") return data === 1;
+      if (typeof data === "string") {
+        const normalized = data.trim().toLowerCase();
+        if (normalized === "true" || normalized === "1") return true;
+        if (normalized === "false" || normalized === "0") return false;
+      }
+      // Nếu Firebase trả về object như { xe: true } hoặc { trangThai: false }
+      if (data && typeof data === "object") {
+        const firstVal = Object.values(data)[0];
+        return parseBooleanState(firstVal);
+      }
       return null;
     }
 
-    function renderState(hasCar, raw) {
-      rawVal.textContent = String(raw);
-      lastUpdate.textContent = formatTime();
+    function renderCarStatus(hasCar, rawData) {
+      const box = document.getElementById("statusBox");
+      const text = document.getElementById("statusText");
+      const raw = document.getElementById("rawValue");
 
-      statusBox.classList.remove("has-car", "no-car");
+      box.classList.remove("has-car", "no-car");
 
       if (hasCar === true) {
-        statusBox.classList.add("has-car");
-        statusIcon.textContent = "🚗";
-        statusText.textContent = "CÓ XE";
+        box.classList.add("has-car");
+        text.textContent = "🚗 Có xe";
       } else if (hasCar === false) {
-        statusBox.classList.add("no-car");
-        statusIcon.textContent = "✅";
-        statusText.textContent = "KHÔNG CÓ XE";
+        box.classList.add("no-car");
+        text.textContent = "🅿️ Không có xe";
       } else {
-        statusIcon.textContent = "⚠️";
-        statusText.textContent = "Dữ liệu không hợp lệ";
-      }
-    }
-
-    async function fetchNutStatus() {
-      try {
-        // Thêm timestamp để tránh cache trình duyệt
-        const res = await fetch(`${DB_URL}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const data = await res.json();
-        const hasCar = parseBoolean(data);
-
-        connDot.style.background = "var(--ok)";
-        connText.textContent = "Đã kết nối";
-
-        renderState(hasCar, data);
-
-        if (hasCar !== null && previousState !== null && hasCar !== previousState) {
-          if (hasCar) {
-            addLog("🔴 Phát hiện CÓ XE");
-            playBell("alert");
-          } else {
-            addLog("🟢 Xe đã rời đi (KHÔNG CÓ XE)");
-            playBell("clear");
-          }
-        } else if (hasCar !== null && previousState === null) {
-          addLog(hasCar ? "Trạng thái ban đầu: CÓ XE" : "Trạng thái ban đầu: KHÔNG CÓ XE");
-        }
-
-        if (hasCar !== null) {
-          previousState = hasCar;
-        }
-      } catch (err) {
-        connDot.style.background = "var(--alert)";
-        connText.textContent = "Lỗi kết nối";
-        statusText.textContent = "Không đọc được dữ liệu";
-        rawVal.textContent = err.message;
-      }
-    }
-
-    toggleSoundBtn.addEventListener("click", () => {
-      soundEnabled = !soundEnabled;
-      if (soundEnabled) ensureAudioContext();
-      toggleSoundBtn.textContent = soundEnabled ? "🔔 Chuông: BẬT" : "🔕 Chuông: TẮT";
-      toggleSoundBtn.classList.toggle("sound-off", !soundEnabled);
-    });
-
-    testBellBtn.addEventListener("click", () => {
-      const prev = soundEnabled;
-      soundEnabled = true;
-      playBell("alert");
-      soundEnabled = prev;
-    });
-
-    fetchNutStatus();
-    setInterval(fetchNutStatus, POLL_INTERVAL_MS);
-  </script>
-</body>
-</html>
+        text.textContent
