@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Giám sát vật cản ESP32</title>
+  <title>Giám sát vật cản - ESP32 Firebase</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -11,10 +11,11 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --danger: #ef4444;
-      --danger-bg: rgba(239, 68, 68, 0.15);
-      --safe: #22c55e;
-      --safe-bg: rgba(34, 197, 94, 0.15);
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
       --warn: #f59e0b;
+      --border: #334155;
     }
 
     * { box-sizing: border-box; }
@@ -25,27 +26,27 @@
       display: grid;
       place-items: center;
       padding: 20px;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
       color: var(--text);
     }
 
-    .app {
+    .card {
       width: 100%;
       max-width: 520px;
       background: var(--card);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 24px;
+      padding: 28px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     }
 
     h1 {
       margin: 0 0 6px;
-      font-size: 1.35rem;
+      font-size: 1.4rem;
     }
 
-    .sub {
+    .subtitle {
       margin: 0 0 20px;
       color: var(--muted);
       font-size: 0.9rem;
@@ -54,303 +55,290 @@
 
     .status-box {
       border-radius: 16px;
-      padding: 28px 20px;
+      padding: 24px;
       text-align: center;
-      border: 2px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.03);
+      border: 2px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
       transition: all 0.25s ease;
     }
 
     .status-box.obstacle {
-      background: var(--danger-bg);
       border-color: var(--danger);
-      animation: pulse 1.1s infinite;
+      background: var(--danger-bg);
     }
 
     .status-box.clear {
-      background: var(--safe-bg);
-      border-color: var(--safe);
+      border-color: var(--ok);
+      background: var(--ok-bg);
     }
 
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.015); }
-    }
-
-    .icon {
+    .status-icon {
       font-size: 3rem;
       line-height: 1;
       margin-bottom: 10px;
     }
 
     .status-text {
-      font-size: 1.6rem;
+      font-size: 1.65rem;
       font-weight: 700;
-      margin-bottom: 6px;
+      margin: 0 0 6px;
     }
 
     .raw-value {
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       color: var(--muted);
     }
 
     .controls {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin-top: 18px;
     }
 
-    button {
-      flex: 1 1 auto;
-      padding: 10px 14px;
+    button, select {
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      background: #0f172a;
       color: var(--text);
-      font-weight: 600;
+      padding: 10px 12px;
+      font-size: 0.92rem;
       cursor: pointer;
     }
 
-    button:hover {
-      background: rgba(255, 255, 255, 0.14);
+    button.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      font-weight: 600;
     }
 
     button.active {
-      border-color: var(--safe);
-      background: var(--safe-bg);
+      background: #059669;
+      border-color: #10b981;
+      font-weight: 600;
+    }
+
+    .settings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
     }
 
     .meta {
-      margin-top: 14px;
-      font-size: 0.85rem;
-      color: var(--muted);
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
-      gap: 8px;
-    }
-
-    .log {
-      margin-top: 18px;
-      max-height: 160px;
-      overflow-y: auto;
-      background: rgba(0, 0, 0, 0.22);
-      border-radius: 12px;
-      padding: 10px 12px;
       font-size: 0.84rem;
+      color: var(--muted);
     }
 
-    .log-item {
-      padding: 4px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
+    .error {
+      margin-top: 12px;
+      color: #fca5a5;
+      font-size: 0.86rem;
+      min-height: 1.2em;
     }
-
-    .log-item:last-child { border-bottom: none; }
-    .err { color: var(--warn); }
   </style>
 </head>
 <body>
-  <main class="app">
+  <main class="card">
     <h1>Cảnh báo vật cản ESP32</h1>
-    <p class="sub">Nguồn: https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json</p>
+    <p class="subtitle">
+      Nguồn: https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json
+    </p>
 
-    <section id="statusBox" class="status-box" aria-live="polite">
-      <div id="statusIcon" class="icon">⏳</div>
-      <div id="statusText" class="status-text">Đang kết nối...</div>
+    <section id="statusBox" class="status-box">
+      <div id="statusIcon" class="status-icon">⏳</div>
+      <p id="statusText" class="status-text">Đang tải dữ liệu...</p>
       <div id="rawValue" class="raw-value">Giá trị: --</div>
     </section>
 
     <div class="controls">
-      <button id="toggleSoundBtn" class="active" type="button">🔊 Âm thanh: Bật</button>
-      <button id="togglePollBtn" class="active" type="button">🔄 Tự động: Bật</button>
-      <button id="refreshBtn" type="button">↻ Kiểm tra ngay</button>
+      <button id="toggleVoiceBtn" class="primary" type="button">Bật giọng đọc</button>
+      <button id="testVoiceBtn" type="button">Đọc thử thông báo</button>
     </div>
+
+    <div class="settings">
+      <label>
+        Chu kỳ fetch:
+        <select id="intervalSelect">
+          <option value="1000">1 giây</option>
+          <option value="2000" selected>2 giây</option>
+          <option value="5000">5 giây</option>
+        </select>
+      </label>
+
+      <label>
+        <input id="speakOnChangeOnly" type="checkbox" checked />
+        Chỉ đọc khi trạng thái đổi
+      </label>
+    </div>
+
+    <div id="errorMsg" class="error"></div>
 
     <div class="meta">
       <span id="lastUpdate">Cập nhật: --</span>
-      <span id="netStatus" class="err"></span>
+      <span id="voiceStatus">Giọng đọc: Tắt</span>
     </div>
-
-    <div id="log" class="log"></div>
   </main>
 
   <script>
-    const DB_URL = "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json";
-    const POLL_INTERVAL_MS = 1500;
+    const FIREBASE_URL =
+      "https://esp32-4ac73-default-rtdb.asia-southeast1.firebasedatabase.app/nut.json";
 
     const statusBox = document.getElementById("statusBox");
     const statusIcon = document.getElementById("statusIcon");
     const statusText = document.getElementById("statusText");
-    const rawValueEl = document.getElementById("rawValue");
-    const lastUpdateEl = document.getElementById("lastUpdate");
-    const netStatusEl = document.getElementById("netStatus");
-    const logEl = document.getElementById("log");
+    const rawValue = document.getElementById("rawValue");
+    const errorMsg = document.getElementById("errorMsg");
+    const lastUpdate = document.getElementById("lastUpdate");
+    const voiceStatus = document.getElementById("voiceStatus");
+    const toggleVoiceBtn = document.getElementById("toggleVoiceBtn");
+    const testVoiceBtn = document.getElementById("testVoiceBtn");
+    const intervalSelect = document.getElementById("intervalSelect");
+    const speakOnChangeOnly = document.getElementById("speakOnChangeOnly");
 
-    const toggleSoundBtn = document.getElementById("toggleSoundBtn");
-    const togglePollBtn = document.getElementById("togglePollBtn");
-    const refreshBtn = document.getElementById("refreshBtn");
+    let voiceEnabled = false;
+    let lastState = null; // true | false | null
+    let pollTimer = null;
+    let viVoice = null;
 
-    let soundEnabled = true;
-    let pollingEnabled = true;
-    let timerId = null;
-    let lastState = null; // null | true | false
-    let audioCtx = null;
+    // Chọn giọng tiếng Việt của trình duyệt (thường là Google Tiếng Việt nếu có)
+    function pickVietnameseVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      viVoice =
+        voices.find((v) => /vi(-|_|$)/i.test(v.lang) && /google/i.test(v.name)) ||
+        voices.find((v) => /vi(-|_|$)/i.test(v.lang)) ||
+        null;
+      return viVoice;
+    }
 
-    function getAudioContext() {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) audioCtx = new AudioContextClass();
+    if ("speechSynthesis" in window) {
+      pickVietnameseVoice();
+      window.speechSynthesis.onvoiceschanged = pickVietnameseVoice;
+    }
+
+    function speakVietnamese(text) {
+      if (!("speechSynthesis" in window)) {
+        errorMsg.textContent = "Trình duyệt không hỗ trợ Web Speech API (TTS).";
+        return;
       }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-      return audioCtx;
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "vi-VN";
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      if (!viVoice) pickVietnameseVoice();
+      if (viVoice) utterance.voice = viVoice;
+
+      // Hủy câu đang đọc dở để thông báo mới phản hồi nhanh
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
     }
 
-    function playTone(freq, durationMs, type = "sine", delayMs = 0) {
-      if (!soundEnabled) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
-
-      const startTime = ctx.currentTime + delayMs / 1000;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, startTime);
-
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.18, startTime + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + durationMs / 1000);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(startTime);
-      osc.stop(startTime + durationMs / 1000 + 0.02);
-    }
-
-    // Âm báo 2 tiếng bíp gấp khi có vật cản
-    function playObstacleSound() {
-      playTone(880, 180, "sawtooth", 0);
-      playTone(880, 180, "sawtooth", 240);
-    }
-
-    // Âm báo dịu 2 nốt đi lên khi hết vật cản
-    function playClearSound() {
-      playTone(587.33, 140, "sine", 0);
-      playTone(783.99, 200, "sine", 160);
-    }
-
+    // Chuẩn hóa dữ liệu true/false (hỗ trợ cả boolean, "true"/"false", 1/0)
     function parseBoolean(data) {
       if (typeof data === "boolean") return data;
-      if (typeof data === "string") return data.trim().toLowerCase() === "true";
-      if (data && typeof data === "object" && "value" in data) {
-        return parseBoolean(data.value);
+      if (typeof data === "number") return data !== 0;
+      if (typeof data === "string") {
+        const normalized = data.trim().toLowerCase();
+        if (normalized === "true" || normalized === "1") return true;
+        if (normalized === "false" || normalized === "0") return false;
       }
       return null;
     }
 
-    function addLog(message) {
-      const time = new Date().toLocaleTimeString("vi-VN");
-      const item = document.createElement("div");
-      item.className = "log-item";
-      item.innerHTML = `<span>${message}</span><span>${time}</span>`;
-      logEl.prepend(item);
-      if (logEl.children.length > 30) {
-        logEl.removeChild(logEl.lastChild);
-      }
-    }
-
-    function renderState(hasObstacle, rawData) {
+    function updateUI(hasObstacle, raw) {
       statusBox.classList.remove("obstacle", "clear");
-      rawValueEl.textContent = `Giá trị: ${JSON.stringify(rawData)}`;
 
       if (hasObstacle === true) {
         statusBox.classList.add("obstacle");
-        statusIcon.textContent = "🚨";
+        statusIcon.textContent = "🚧";
         statusText.textContent = "Có vật cản";
-        if (lastState !== true) {
-          playObstacleSound();
-          addLog("🚨 Phát hiện vật cản (true)");
-        }
       } else if (hasObstacle === false) {
         statusBox.classList.add("clear");
         statusIcon.textContent = "✅";
         statusText.textContent = "Không có vật cản";
-        if (lastState !== false) {
-          playClearSound();
-          addLog("✅ Đã hết vật cản (false)");
-        }
       } else {
-        statusIcon.textContent = "⚠️";
+        statusIcon.textContent = "❓";
         statusText.textContent = "Dữ liệu không hợp lệ";
-        addLog(`⚠️ Dữ liệu lạ: ${JSON.stringify(rawData)}`);
       }
 
-      lastState = hasObstacle;
+      rawValue.textContent = `Giá trị từ Firebase: ${JSON.stringify(raw)}`;
     }
 
     async function fetchObstacleStatus() {
       try {
-        // Thêm timestamp tránh cache trình duyệt/proxy
-        const url = `${DB_URL}?t=${Date.now()}`;
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        // Thêm timestamp để tránh cache trình duyệt
+        const url = `${FIREBASE_URL}?t=${Date.now()}`;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
 
-        const data = await res.json();
+        const data = await response.json();
         const parsed = parseBoolean(data);
+        errorMsg.textContent = "";
+        lastUpdate.textContent = `Cập nhật: ${new Date().toLocaleTimeString("vi-VN")}`;
 
-        netStatusEl.textContent = "Đang hoạt động";
-        netStatusEl.className = "";
-        lastUpdateEl.textContent = `Cập nhật: ${new Date().toLocaleTimeString("vi-VN")}`;
+        updateUI(parsed, data);
 
-        renderState(parsed, data);
+        if (parsed !== null) {
+          const message = parsed ? "Cảnh báo, có vật cản" : "Không có vật cản";
+          const stateChanged = parsed !== lastState;
+
+          if (voiceEnabled && (!speakOnChangeOnly.checked || stateChanged)) {
+            speakVietnamese(message);
+          }
+          lastState = parsed;
+        }
       } catch (err) {
-        netStatusEl.textContent = `Lỗi: ${err.message}`;
-        netStatusEl.className = "err";
-        lastUpdateEl.textContent = `Cập nhật: ${new Date().toLocaleTimeString("vi-VN")}`;
+        errorMsg.textContent = `Lỗi fetch dữ liệu: ${err.message}`;
       }
     }
 
     function startPolling() {
-      stopPolling();
+      if (pollTimer) clearInterval(pollTimer);
+      const ms = Number(intervalSelect.value) || 2000;
       fetchObstacleStatus();
-      timerId = setInterval(fetchObstacleStatus, POLL_INTERVAL_MS);
+      pollTimer = setInterval(fetchObstacleStatus, ms);
     }
 
-    function stopPolling() {
-      if (timerId) {
-        clearInterval(timerId);
-        timerId = null;
+    toggleVoiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      toggleVoiceBtn.textContent = voiceEnabled ? "Tắt giọng đọc" : "Bật giọng đọc";
+      toggleVoiceBtn.classList.toggle("active", voiceEnabled);
+      voiceStatus.textContent = `Giọng đọc: ${voiceEnabled ? "Bật" : "Tắt"}`;
+
+      if (voiceEnabled) {
+        // Kích hoạt TTS ngay trong thao tác click (đáp ứng autoplay policy của trình duyệt)
+        const currentMsg =
+          lastState === true
+            ? "Đang bật giọng đọc. Cảnh báo, có vật cản"
+            : lastState === false
+            ? "Đang bật giọng đọc. Không có vật cản"
+            : "Đã bật giọng đọc tiếng Việt";
+        speakVietnamese(currentMsg);
+      } else if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
       }
-    }
-
-    toggleSoundBtn.addEventListener("click", () => {
-      soundEnabled = !soundEnabled;
-      getAudioContext();
-      toggleSoundBtn.textContent = soundEnabled ? "🔊 Âm thanh: Bật" : "🔇 Âm thanh: Tắt";
-      toggleSoundBtn.classList.toggle("active", soundEnabled);
     });
 
-    togglePollBtn.addEventListener("click", () => {
-      pollingEnabled = !pollingEnabled;
-      togglePollBtn.textContent = pollingEnabled ? "🔄 Tự động: Bật" : "⏸️ Tự động: Tắt";
-      togglePollBtn.classList.toggle("active", pollingEnabled);
-      if (pollingEnabled) startPolling();
-      else stopPolling();
+    testVoiceBtn.addEventListener("click", () => {
+      const msg =
+        lastState === true ? "Cảnh báo, có vật cản" : "Không có vật cản";
+      speakVietnamese(msg);
     });
 
-    refreshBtn.addEventListener("click", () => {
-      getAudioContext();
-      fetchObstacleStatus();
-    });
-
-    // Mở khóa AudioContext ở lần chạm/click đầu tiên trên trang
-    document.addEventListener("pointerdown", () => getAudioContext(), { once: true });
+    intervalSelect.addEventListener("change", startPolling);
 
     startPolling();
   </script>
